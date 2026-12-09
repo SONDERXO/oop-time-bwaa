@@ -2,8 +2,12 @@ package ui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
 import java.util.List;
 import javax.swing.*;
 
@@ -15,6 +19,8 @@ import tasks.TaskStatus;
 
 public class TasksPanel extends JPanel {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("h:mm a");
 
     private final GameManager gm;
     private final Runnable onChange;
@@ -22,13 +28,15 @@ public class TasksPanel extends JPanel {
 
     private final JPanel listPanel = new JPanel();
     private final JTextField nameField = field("What do you need to do?");
-    private final JTextField deadlineField = field("yyyy-MM-dd HH:mm");
+    private final JSpinner dateSpinner;
+    private final JSpinner timeSpinner;
     private final JComboBox<String> goalCombo = new JComboBox<String>();
     private final ButtonGroup diffGroup = new ButtonGroup();
     private final JToggleButton easyBtn = diffBtn("EASY");
     private final JToggleButton medBtn = diffBtn("MEDIUM");
     private final JToggleButton hardBtn = diffBtn("HARD");
     private final JLabel formMsg = new JLabel(" ");
+    private final JLabel deadlinePreview = new JLabel(" ");
 
     public TasksPanel(GameManager gm, Runnable onChange) {
         this.gm = gm; this.onChange = onChange;
@@ -66,35 +74,43 @@ public class TasksPanel extends JPanel {
         JLabel nt = new JLabel("NEW TASK");
         nt.setFont(PixelAssets.FONT_12);
         nt.setForeground(PixelAssets.LIME);
-        nt.setBounds(20, 18, 200, 16);
+        nt.setBounds(20, 16, 200, 16);
         form.add(nt);
 
-        addLabel(form, "TASK NAME", 48);
-        nameField.setBounds(20, 66, 344, 36);
+        addLabel(form, "TASK NAME", 44);
+        nameField.setBounds(20, 62, 344, 36);
         form.add(nameField);
 
-        addLabel(form, "DEADLINE", 112);
-        deadlineField.setBounds(20, 130, 344, 36);
-        deadlineField.setText(defaultDeadline());
-        form.add(deadlineField);
+        addLabel(form, "DUE DATE & TIME", 106);
+        dateSpinner = makeDateSpinner();
+        dateSpinner.setBounds(20, 124, 206, 36);
+        form.add(dateSpinner);
+        timeSpinner = makeTimeSpinner();
+        timeSpinner.setBounds(234, 124, 130, 36);
+        form.add(timeSpinner);
 
         JButton todayBtn = smallBtn("TODAY");
-        todayBtn.setBounds(20, 172, 108, 28);
-        todayBtn.addActionListener(e -> deadlineField.setText(LocalDateTime.now().withHour(18).withMinute(0).withSecond(0).withNano(0).format(FMT)));
+        todayBtn.setBounds(20, 166, 108, 28);
+        todayBtn.addActionListener(e -> setDeadline(LocalDateTime.now().withHour(18).withMinute(0).withSecond(0).withNano(0)));
         form.add(todayBtn);
         JButton tomorrowBtn = smallBtn("TOMORROW");
-        tomorrowBtn.setBounds(136, 172, 112, 28);
-        tomorrowBtn.addActionListener(e -> deadlineField.setText(defaultDeadline()));
+        tomorrowBtn.setBounds(136, 166, 112, 28);
+        tomorrowBtn.addActionListener(e -> setDeadline(defaultDeadline()));
         form.add(tomorrowBtn);
         JButton weekBtn = smallBtn("+1 WEEK");
-        weekBtn.setBounds(256, 172, 108, 28);
-        weekBtn.addActionListener(e -> deadlineField.setText(LocalDateTime.now().plusDays(7).withHour(18).withMinute(0).withSecond(0).withNano(0).format(FMT)));
+        weekBtn.setBounds(256, 166, 108, 28);
+        weekBtn.addActionListener(e -> setDeadline(LocalDateTime.now().plusDays(7).withHour(18).withMinute(0).withSecond(0).withNano(0)));
         form.add(weekBtn);
 
-        addLabel(form, "DIFFICULTY", 212);
-        easyBtn.setBounds(20, 230, 108, 36);
-        medBtn.setBounds(136, 230, 112, 36);
-        hardBtn.setBounds(256, 230, 108, 36);
+        deadlinePreview.setFont(PixelAssets.FONT_8);
+        deadlinePreview.setForeground(PixelAssets.MIST);
+        deadlinePreview.setBounds(20, 198, 344, 14);
+        form.add(deadlinePreview);
+
+        addLabel(form, "DIFFICULTY", 218);
+        easyBtn.setBounds(20, 236, 108, 36);
+        medBtn.setBounds(136, 236, 112, 36);
+        hardBtn.setBounds(256, 236, 108, 36);
         diffGroup.add(easyBtn); diffGroup.add(medBtn); diffGroup.add(hardBtn);
         easyBtn.setSelected(true);
         easyBtn.addActionListener(e -> styleDiffs());
@@ -103,8 +119,8 @@ public class TasksPanel extends JPanel {
         styleDiffs();
         form.add(easyBtn); form.add(medBtn); form.add(hardBtn);
 
-        addLabel(form, "GOAL (OPTIONAL)", 276);
-        goalCombo.setBounds(20, 294, 344, 34);
+        addLabel(form, "GOAL (OPTIONAL)", 280);
+        goalCombo.setBounds(20, 298, 344, 34);
         goalCombo.setBackground(PixelAssets.SLATE);
         goalCombo.setForeground(PixelAssets.CLOUD);
         goalCombo.setFont(PixelAssets.FONT_9);
@@ -114,7 +130,7 @@ public class TasksPanel extends JPanel {
 
         formMsg.setFont(PixelAssets.FONT_8);
         formMsg.setForeground(PixelAssets.MIST);
-        formMsg.setBounds(20, 334, 344, 14);
+        formMsg.setBounds(20, 336, 344, 14);
         form.add(formMsg);
 
         JButton create = PixelAssets.primaryButton("CREATE TASK", 344, 48);
@@ -124,12 +140,81 @@ public class TasksPanel extends JPanel {
         create.addActionListener(e -> createTask());
         form.add(create);
 
+        setDeadline(defaultDeadline());
         refreshGoalCombo();
         refresh();
     }
 
-    private static String defaultDeadline() {
-        return LocalDateTime.now().plusDays(1).withHour(18).withMinute(0).withSecond(0).withNano(0).format(FMT);
+    private static LocalDateTime defaultDeadline() {
+        return LocalDateTime.now().plusDays(1).withHour(18).withMinute(0).withSecond(0).withNano(0);
+    }
+
+    private JSpinner makeDateSpinner() {
+        SpinnerDateModel model = new SpinnerDateModel(new Date(), null, null, java.util.Calendar.DAY_OF_MONTH);
+        JSpinner spinner = new JSpinner(model);
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "yyyy-MM-dd");
+        spinner.setEditor(editor);
+        styleSpinner(spinner);
+        spinner.addChangeListener(e -> updateDeadlinePreview());
+        return spinner;
+    }
+
+    private JSpinner makeTimeSpinner() {
+        SpinnerDateModel model = new SpinnerDateModel(new Date(), null, null, java.util.Calendar.MINUTE);
+        JSpinner spinner = new JSpinner(model);
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "hh:mm a");
+        spinner.setEditor(editor);
+        styleSpinner(spinner);
+        spinner.addChangeListener(e -> updateDeadlinePreview());
+        return spinner;
+    }
+
+    private void styleSpinner(JSpinner spinner) {
+        spinner.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 3));
+        spinner.setFont(PixelAssets.FONT_10);
+        JComponent editor = spinner.getEditor();
+        if (editor instanceof JSpinner.DateEditor) {
+            JSpinner.DateEditor de = (JSpinner.DateEditor) editor;
+            de.getTextField().setBackground(PixelAssets.NAVY);
+            de.getTextField().setForeground(PixelAssets.CLOUD);
+            de.getTextField().setCaretColor(PixelAssets.CLOUD);
+            de.getTextField().setFont(PixelAssets.FONT_10);
+            de.getTextField().setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4));
+        }
+        spinner.setBackground(PixelAssets.NAVY);
+        for (Component c : spinner.getComponents()) {
+            if (c instanceof JButton) {
+                c.setBackground(PixelAssets.SLATE);
+                c.setForeground(PixelAssets.CLOUD);
+                ((JButton) c).setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 1));
+            }
+        }
+    }
+
+    private void setDeadline(LocalDateTime dt) {
+        if (dt == null) dt = defaultDeadline();
+        Date datePart = Date.from(dt.toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date timePart = Date.from(dt.atZone(ZoneId.systemDefault()).toInstant());
+        dateSpinner.setValue(datePart);
+        timeSpinner.setValue(timePart);
+        updateDeadlinePreview();
+    }
+
+    private LocalDateTime readDeadline() {
+        Date d = (Date) dateSpinner.getValue();
+        Date t = (Date) timeSpinner.getValue();
+        LocalDate date = d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalTime time = t.toInstant().atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0);
+        return LocalDateTime.of(date, time);
+    }
+
+    private void updateDeadlinePreview() {
+        try {
+            LocalDateTime dt = readDeadline();
+            deadlinePreview.setText("Due: " + dt.format(DATE_FMT) + " at " + dt.format(TIME_FMT));
+        } catch (Exception ignored) {
+            deadlinePreview.setText(" ");
+        }
     }
 
     private void addLabel(JPanel p, String t, int y) {
@@ -308,7 +393,7 @@ public class TasksPanel extends JPanel {
         row.add(coin);
 
         if (t.getStatus() == TaskStatus.ACTIVE) {
-            JButton complete = PixelAssets.primaryButton("COMPLETE", 132, 40);
+            JButton complete = PixelAssets.primaryButton("COMPLETE", 126, 40);
             complete.setBounds(624, 16, 126, 40);
             complete.addActionListener(e -> {
                 ActionResult r = gm.completeTask(t.getTaskId());
@@ -333,28 +418,26 @@ public class TasksPanel extends JPanel {
     private void createTask() {
         try {
             String name = nameField.getText().trim();
-            String dl = deadlineField.getText().trim();
             if (name.isEmpty()) {
                 formMsg.setForeground(PixelAssets.ORANGE);
                 formMsg.setText("Task name is required.");
                 nameField.requestFocusInWindow();
                 return;
             }
-            if (dl.isEmpty()) {
-                formMsg.setForeground(PixelAssets.ORANGE);
-                formMsg.setText("Deadline is required.");
-                deadlineField.requestFocusInWindow();
-                return;
-            }
             LocalDateTime deadline;
             try {
-                deadline = LocalDateTime.parse(dl, FMT);
+                deadline = readDeadline();
             } catch (Exception ex) {
                 formMsg.setForeground(PixelAssets.ORANGE);
-                formMsg.setText("Use format: yyyy-MM-dd HH:mm");
-                deadlineField.requestFocusInWindow();
+                formMsg.setText("Please pick a valid date and time.");
                 return;
             }
+            if (deadline.isBefore(LocalDateTime.now().minusMinutes(1))) {
+                formMsg.setForeground(PixelAssets.ORANGE);
+                formMsg.setText("Deadline is in the past. Pick a future time.");
+                return;
+            }
+
             String diff = hardBtn.isSelected() ? "hard" : (medBtn.isSelected() ? "medium" : "easy");
             String goalName = (String) goalCombo.getSelectedItem();
             String goalId = null;
@@ -369,7 +452,7 @@ public class TasksPanel extends JPanel {
                 if (g != null) g.addTask(t.getTaskId());
             }
             nameField.setText("");
-            deadlineField.setText(defaultDeadline());
+            setDeadline(defaultDeadline());
             goalCombo.setSelectedIndex(0);
             easyBtn.setSelected(true);
             styleDiffs();
