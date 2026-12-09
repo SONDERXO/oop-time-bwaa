@@ -30,12 +30,12 @@ NOSE = (0xD9, 0x66, 0x7A, 255)
 CLEAR = (0, 0, 0, 0)
 
 
-def ellipse(cx, cy, rx, ry):
-    """Set of pixel coordinates inside an ellipse centred on (cx, cy)."""
+def ellipse(cx, cy, rx, ry, power=2.0):
+    """Pixels inside a (super)ellipse centred on (cx, cy); power > 2 gives a squarer, rounder-rect shape."""
     pts = set()
     for y in range(SIZE):
         for x in range(SIZE):
-            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+            if abs((x - cx) / rx) ** power + abs((y - cy) / ry) ** power <= 1.0:
                 pts.add((x, y))
     return pts
 
@@ -51,65 +51,32 @@ def draw_master():
         for p in pts:
             img[p] = colour
 
-    # Silhouette pieces (painted back to front)
-    feet = ellipse(10.5, 28.5, 3.0, 1.8)
-    feet |= mirror(feet)
-    body = ellipse(15.5, 22.5, 8.4, 6.2)
-    ears = ellipse(7.0, 5.0, 3.4, 3.4)
+    # Round head with two small ears (head only, like the reference mockup)
+    ears = ellipse(7.0, 5.5, 3.3, 3.3)
     ears |= mirror(ears)
-    head = ellipse(15.5, 12.5, 11.2, 9.0)
-
-    paint(feet, ORANGE_SHADE)
-    paint(body, ORANGE)
+    head = ellipse(15.5, 17.0, 13.8, 12.4, power=2.6)
     paint(ears, ORANGE)
     paint(head, ORANGE)
 
     # Inner ears
-    inner = ellipse(7.0, 5.4, 1.8, 1.9)
+    inner = ellipse(7.0, 5.9, 1.7, 1.8)
     inner |= mirror(inner)
-    paint(inner, PINK)
+    paint({p for p in inner if p in ears}, PINK)
 
-    # Cream belly and muzzle
-    belly = ellipse(15.5, 24.0, 5.2, 4.2)
-    paint(belly, CREAM)
-    muzzle = ellipse(15.5, 15.6, 6.6, 4.6)
+    # Cream lower face / muzzle (clipped to the head)
+    muzzle = ellipse(15.5, 23.2, 10.2, 8.0, power=2.4) & head
     paint(muzzle, CREAM)
 
-    # Toes on the feet
-    for x in (8, 10, 12, 19, 21, 23):
-        img[(x, 29)] = ORANGE_SHADE
-    for p in list(feet):
-        if p[1] <= 27 and p not in body:
-            img[p] = ORANGE_SHADE
-
-    # Front arms: separated from the belly by a shade line, with a small paw at the end
-    for y in (21, 22, 23, 24):
-        img[(11, y)] = ORANGE_SHADE
-        img[(20, y)] = ORANGE_SHADE
-    for x, y in ((10, 25), (11, 25), (20, 25), (21, 25)):
-        img[(x, y)] = ORANGE_LIGHT
-    for x, y in ((12, 25), (19, 25)):
-        img[(x, y)] = CREAM_SHADE
-
-    # Forehead stripes
-    for x in (14, 17):
-        for y in (4, 5, 6):
-            img[(x, y)] = ORANGE_SHADE
-    for x in (15, 16):
-        for y in (3, 4):
-            img[(x, y)] = ORANGE_SHADE
-
-    # Highlight on top-left of the head
-    for p in ((9, 7), (10, 7), (8, 8)):
-        img[p] = ORANGE_LIGHT
-
-    # Shade the lower right edge of orange areas (light from top left)
+    # Highlight top-left, shade along the bottom-right edge (light from top left)
+    for p in ((8, 9), (9, 9), (7, 10)):
+        if p in head:
+            img[p] = ORANGE_LIGHT
     shape = set(img)
     for (x, y), c in list(img.items()):
-        if c == ORANGE and (x + 1, y + 1) not in shape:
+        if c == ORANGE and ((x + 1, y + 1) not in shape or ((x + 1, y) not in shape and (x, y + 1) not in shape)):
             img[(x, y)] = ORANGE_SHADE
-        elif c == ORANGE and (x + 1, y) not in shape and (x, y + 1) not in shape:
-            img[(x, y)] = ORANGE_SHADE
+        elif c == CREAM and ((x + 1, y + 1) not in shape):
+            img[(x, y)] = CREAM_SHADE
 
     # Face (normal mood). Kept in one function so B05 can vary it per mood.
     draw_face(img, "normal")
@@ -132,25 +99,23 @@ def draw_face(img, mood):
     if mood != "normal":
         raise ValueError("only the normal face is drawn for the master design (moods are B05)")
 
-    # Cheek blush
-    for x, y in ((6, 14), (7, 14), (8, 14), (7, 15), (23, 14), (24, 14), (25, 14), (24, 15)):
+    # Cheek blush, where the orange meets the cream
+    for x, y in ((5, 20), (6, 20), (7, 20), (6, 21), (24, 20), (25, 20), (26, 20), (25, 21)):
         img[(x, y)] = PINK
 
-    # Eyes: 2x3 with a highlight pixel
-    for x in (10, 11, 20, 21):
-        for y in (10, 11, 12):
+    # Eyes: wide set, 2 wide x 3 tall, with a highlight pixel
+    for x in (9, 10, 21, 22):
+        for y in (14, 15, 16):
             img[(x, y)] = OUTLINE
-    img[(10, 10)] = CREAM
-    img[(20, 10)] = CREAM
+    img[(9, 14)] = CREAM
+    img[(21, 14)] = CREAM
 
     # Nose
-    for x in (15, 16):
-        img[(x, 13)] = NOSE
-    img[(15, 14)] = NOSE
-    img[(16, 14)] = NOSE
+    for p in ((15, 18), (16, 18), (15, 19), (16, 19)):
+        img[p] = NOSE
 
-    # Smile: ends higher than the middle
-    for p in ((13, 15), (18, 15), (14, 16), (15, 16), (16, 16), (17, 16)):
+    # Small smile (ends higher than the middle)
+    for p in ((13, 21), (18, 21), (14, 22), (15, 22), (16, 22), (17, 22)):
         img[p] = OUTLINE
 
 

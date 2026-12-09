@@ -5,8 +5,8 @@ Preview sheet: `docs/design/hamster_master_preview.png`.
 Regenerate with `py -3 tools/sprites/hamster.py` (needs Python 3 and Pillow).
 
 ## Design notes
-- Based on the team reference mockup (`Photos/hamster_design.png`): chunky orange hamster, cream muzzle, pink nose and cheeks, dark plum outline.
-- Improvements over the mockup: full sitting body (arms, belly, feet) so it fits the glass enclosure, forehead stripes, a lighter highlight tone and a darker shade tone for depth, a smile that reads clearly at 1x.
+- Based on the team reference mockup (`Photos/hamster_design.png`): a round, head-only hamster with small ears, a cream lower face, wide-set eyes, pink nose and cheeks, and a dark plum outline.
+- Improvements over the mockup: cleaner, symmetric rounded silhouette, a light tone and a shade tone for depth, and a smile that reads clearly at 1x.
 - Pixel-perfect symmetry; all shapes are generated from the script, so variants stay consistent.
 - Display at integer scales only (8x or 10x in the lab) with nearest-neighbour scaling so pixels stay crisp.
 
