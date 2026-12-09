@@ -43,17 +43,17 @@ public class PetSystemTests {
         eq(0, new Hamster("A", -1).getHappiness(), "constructor clamps low");
 
         ok(MoodState.fromHappiness(100) == MoodState.HAPPY, "mood 100 HAPPY");
-        ok(MoodState.fromHappiness(70) == MoodState.HAPPY, "mood 70 HAPPY");
-        ok(MoodState.fromHappiness(69) == MoodState.CONTENT, "mood 69 CONTENT");
-        ok(MoodState.fromHappiness(40) == MoodState.CONTENT, "mood 40 CONTENT");
-        ok(MoodState.fromHappiness(39) == MoodState.UPSET, "mood 39 UPSET");
-        ok(MoodState.fromHappiness(20) == MoodState.UPSET, "mood 20 UPSET");
-        ok(MoodState.fromHappiness(19) == MoodState.MISERABLE, "mood 19 MISERABLE");
-        ok(MoodState.fromHappiness(0) == MoodState.MISERABLE, "mood 0 MISERABLE");
+        ok(MoodState.fromHappiness(75) == MoodState.HAPPY, "mood 75 HAPPY");
+        ok(MoodState.fromHappiness(74) == MoodState.NORMAL, "mood 74 NORMAL");
+        ok(MoodState.fromHappiness(50) == MoodState.NORMAL, "mood 50 NORMAL");
+        ok(MoodState.fromHappiness(49) == MoodState.GRUMPY, "mood 49 GRUMPY");
+        ok(MoodState.fromHappiness(25) == MoodState.GRUMPY, "mood 25 GRUMPY");
+        ok(MoodState.fromHappiness(24) == MoodState.SULKING, "mood 24 SULKING");
+        ok(MoodState.fromHappiness(0) == MoodState.SULKING, "mood 0 SULKING");
 
         h.setHappiness(55);
-        ok(h.getMood() == MoodState.CONTENT, "pet mood follows happiness");
-        ok(h.getCurrentReaction().equals(h.getReaction(MoodState.CONTENT)), "current reaction matches mood");
+        ok(h.getMood() == MoodState.NORMAL, "pet mood follows happiness");
+        ok(h.getCurrentReaction().equals(h.getReaction(MoodState.NORMAL)), "current reaction matches mood");
         for (MoodState m : MoodState.values()) {
             ok(h.getReaction(m) != null && !h.getReaction(m).isEmpty(), "reaction exists for " + m);
         }
@@ -70,7 +70,7 @@ public class PetSystemTests {
         api.restoreHappiness(20);
         eq(70, api.getHappiness(), "works through PetApi");
         Pet asBase = (Pet) api;
-        ok(asBase.getMood() == MoodState.HAPPY, "works through Pet base type");
+        ok(asBase.getMood() == MoodState.NORMAL, "works through Pet base type");
 
         System.out.println();
         System.out.println("Passed: " + passed + "  Failed: " + failed);
