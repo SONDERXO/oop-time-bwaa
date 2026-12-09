@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Hamster</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap" rel="stylesheet">
+</helmet>
+<div style="width:1080px;height:620px;box-sizing:border-box;padding:40px;background:#292D3E;font-family:'Press Start 2P',monospace;display:flex;flex-direction:column;gap:28px">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ol" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1" result="d"/><feFlood flood-color="#2A2238"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="hb"><g filter="url(#ol)" fill="#E8A857"><path d="M3 1h2v2h-2zM11 1h2v2h-2zM4 3h8v1h-8zM3 4h10v1h-10zM2 5h12v7h-12zM3 12h10v1h-10zM4 13h8v1h-8z"/></g>
+<path fill="#FFF0D2" d="M4 9h8v3h-8zM5 12h6v1h-6zM6 7h4v2h-4z"/><path fill="#F29AA8" d="M3 8h2v1h-2zM11 8h2v1h-2zM4 2h1v1h-1zM11 2h1v1h-1z"/><path fill="#D9667A" d="M7 7h2v1h-2z"/></g>
+</defs></svg>
+<div>
+<h1 style="margin:0 0 14px;font-size:22px;color:#FFD166;font-weight:400">PIXEL HAMSTER</h1>
+<div style="font-size:11px;line-height:1.6;color:#C8CCE0">Pet mockup: one sprite per happiness level. Original design, Stardew Valley-inspired style.</div>
+</div>
+<div style="display:flex;gap:24px">
+<div style="width:232px;box-sizing:border-box;padding:20px 16px;background:#353A52;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg width="192" height="192" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated" role="img" aria-label="Happy hamster"><use href="#hb"/><path fill="#2A2238" d="M5 5h1v2h-1zM10 5h1v2h-1zM6 8h1v1h-1zM9 8h1v1h-1zM7 9h2v1h-2z"/></svg>
+<div style="font-size:12px;color:#A6D854">HAPPY</div><div style="font-size:10px;color:#C8CCE0">75 - 100</div>
+</div>
+<div style="width:232px;box-sizing:border-box;padding:20px 16px;background:#353A52;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg width="192" height="192" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated" role="img" aria-label="Normal hamster"><use href="#hb"/><path fill="#2A2238" d="M5 5h1v2h-1zM10 5h1v2h-1zM7 8h2v1h-2z"/></svg>
+<div style="font-size:12px;color:#A6D854">NORMAL</div><div style="font-size:10px;color:#C8CCE0">50 - 74</div>
+</div>
+<div style="width:232px;box-sizing:border-box;padding:20px 16px;background:#353A52;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg width="192" height="192" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated" role="img" aria-label="Grumpy hamster"><use href="#hb"/><path fill="#2A2238" d="M4 4h1v1h-1zM5 5h1v1h-1zM11 4h1v1h-1zM10 5h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM7 8h2v1h-2zM6 9h1v1h-1zM9 9h1v1h-1z"/></svg>
+<div style="font-size:12px;color:#A6D854">GRUMPY</div><div style="font-size:10px;color:#C8CCE0">25 - 49</div>
+</div>
+<div style="width:232px;box-sizing:border-box;padding:20px 16px;background:#353A52;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:12px">
+<svg width="192" height="192" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated" role="img" aria-label="Sulking hamster"><use href="#hb"/><path fill="#2A2238" d="M4 6h2v1h-2zM10 6h2v1h-2zM7 8h2v1h-2zM6 9h1v1h-1zM9 9h1v1h-1z"/><path fill="#7FD0F0" d="M5 7h1v2h-1zM10 7h1v2h-1z"/></svg>
+<div style="font-size:12px;color:#A6D854">SULKING</div><div style="font-size:10px;color:#C8CCE0">0 - 24</div>
+</div>
+</div>
+<div style="display:flex;gap:28px">
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#E8A857;border:3px solid #1D2030"></div>E8A857</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#FFF0D2;border:3px solid #1D2030"></div>FFF0D2</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#F29AA8;border:3px solid #1D2030"></div>F29AA8</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#2A2238;border:3px solid #C8CCE0"></div>2A2238</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#A6D854;border:3px solid #1D2030"></div>A6D854</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:9px;color:#C8CCE0"><div style="width:44px;height:44px;background:#FFD166;border:3px solid #1D2030"></div>FFD166</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":620}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

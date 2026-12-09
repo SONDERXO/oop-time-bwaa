@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tasks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap" rel="stylesheet">
+</helmet>
+<div style="width:1280px;height:720px;box-sizing:border-box;background:#292D3E;font-family:'Press Start 2P',monospace;display:flex;flex-direction:column">
+<div style="height:72px;box-sizing:border-box;padding:0 32px;background:#1D2030;border-bottom:4px solid #7952CC;display:flex;align-items:center;justify-content:space-between">
+<div style="font-size:16px;color:#FFD166">TASK OR TROUBLE</div>
+<div style="display:flex;align-items:center;gap:12px;color:#F4F1E8;font-size:10px">HAPPINESS<div style="width:260px;height:24px;box-sizing:border-box;background:#292D3E;border:4px solid #2A2238"><div style="width:82%;height:100%;background:repeating-linear-gradient(90deg,#A6D854 0 12px,#8FC03F 12px 14px)"></div></div>82/100</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:16px;color:#FFD166"><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>185</div>
+</div>
+<div style="height:552px;box-sizing:border-box;padding:24px 32px;background:#353A52;display:flex;gap:24px;align-items:flex-start">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:20px"><div style="font-size:18px;color:#FFD166;width:140px">TASKS</div><button style="width:140px;height:40px;background:#A6D854;border:4px solid #1D2030;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">ACTIVE</button><button style="width:140px;height:40px;background:#292D3E;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:10px;cursor:pointer">COMPLETED</button><button style="width:140px;height:40px;background:#292D3E;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:10px;cursor:pointer">FAILED</button></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="height:72px;box-sizing:border-box;padding:0 16px;background:#292D3E;border:4px solid #1D2030;display:flex;align-items:center;gap:16px">
+<div style="width:88px;height:28px;background:#A6D854;color:#292D3E;font-size:9px;line-height:28px;text-align:center">EASY</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-size:11px;color:#F4F1E8">Review classes and objects</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:9px;color:#EF8354">Due in 2 hours<span style="background:#7952CC;color:#F4F1E8;font-size:8px;padding:3px 6px">GOAL: OOP FINAL</span></div></div>
+<div style="width:90px;display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD166"><svg width="20" height="20" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>+10</div>
+<button style="width:140px;height:40px;background:#A6D854;border:4px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">COMPLETE</button>
+</div>
+<div style="height:72px;box-sizing:border-box;padding:0 16px;background:#292D3E;border:4px solid #1D2030;display:flex;align-items:center;gap:16px">
+<div style="width:88px;height:28px;background:#FFD166;color:#292D3E;font-size:9px;line-height:28px;text-align:center">MEDIUM</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-size:11px;color:#F4F1E8">Study inheritance</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:9px;color:#C8CCE0">Due tomorrow, 9:00 AM<span style="background:#7952CC;color:#F4F1E8;font-size:8px;padding:3px 6px">GOAL: OOP FINAL</span></div></div>
+<div style="width:90px;display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD166"><svg width="20" height="20" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>+25</div>
+<button style="width:140px;height:40px;background:#A6D854;border:4px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">COMPLETE</button>
+</div>
+<div style="height:72px;box-sizing:border-box;padding:0 16px;background:#292D3E;border:4px solid #1D2030;display:flex;align-items:center;gap:16px">
+<div style="width:88px;height:28px;background:#FFD166;color:#292D3E;font-size:9px;line-height:28px;text-align:center">MEDIUM</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-size:11px;color:#F4F1E8">Practice polymorphism</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:9px;color:#C8CCE0">Due Dec 11, 6:00 PM<span style="background:#7952CC;color:#F4F1E8;font-size:8px;padding:3px 6px">GOAL: OOP FINAL</span></div></div>
+<div style="width:90px;display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD166"><svg width="20" height="20" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>+25</div>
+<button style="width:140px;height:40px;background:#A6D854;border:4px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">COMPLETE</button>
+</div>
+<div style="height:72px;box-sizing:border-box;padding:0 16px;background:#292D3E;border:4px solid #1D2030;display:flex;align-items:center;gap:16px">
+<div style="width:88px;height:28px;background:#EF8354;color:#292D3E;font-size:9px;line-height:28px;text-align:center">HARD</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-size:11px;color:#F4F1E8">Create a practice program</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:9px;color:#C8CCE0">Due Dec 12, 11:59 PM<span style="background:#7952CC;color:#F4F1E8;font-size:8px;padding:3px 6px">GOAL: OOP FINAL</span></div></div>
+<div style="width:90px;display:flex;align-items:center;gap:8px;font-size:12px;color:#FFD166"><svg width="20" height="20" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>+50</div>
+<button style="width:140px;height:40px;background:#A6D854;border:4px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">COMPLETE</button>
+</div>
+</div>
+</div>
+<div style="width:380px;box-sizing:border-box;padding:20px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;color:#A6D854">NEW TASK</div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tname" style="font-size:9px;color:#C8CCE0">TASK NAME</label><input id="tname" value="Write unit tests" style="height:36px;box-sizing:border-box;padding:0 10px;background:#292D3E;border:3px solid #2A2238;color:#F4F1E8;font-family:inherit;font-size:10px"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tdue" style="font-size:9px;color:#C8CCE0">DEADLINE</label><input id="tdue" value="Dec 10, 6:00 PM" style="height:36px;box-sizing:border-box;padding:0 10px;background:#292D3E;border:3px solid #2A2238;color:#F4F1E8;font-family:inherit;font-size:10px"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:9px;color:#C8CCE0">DIFFICULTY</div><div style="display:flex;gap:8px"><button style="flex:1;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:9px;cursor:pointer">EASY</button><button style="flex:1;height:36px;background:#292D3E;border:3px solid #2A2238;color:#F4F1E8;font-family:inherit;font-size:9px;cursor:pointer">MEDIUM</button><button style="flex:1;height:36px;background:#292D3E;border:3px solid #2A2238;color:#F4F1E8;font-family:inherit;font-size:9px;cursor:pointer">HARD</button></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tgoal" style="font-size:9px;color:#C8CCE0">GOAL (OPTIONAL)</label><input id="tgoal" value="OOP Final Exam" style="height:36px;box-sizing:border-box;padding:0 10px;background:#292D3E;border:3px solid #2A2238;color:#F4F1E8;font-family:inherit;font-size:10px"></div>
+<button style="height:48px;background:#A6D854;border:4px solid #2A2238;color:#292D3E;font-family:inherit;font-size:11px;cursor:pointer">CREATE TASK</button>
+</div>
+</div>
+<div style="height:96px;box-sizing:border-box;padding:20px 32px;background:#1D2030;border-top:4px solid #7952CC;display:flex;gap:16px;justify-content:center">
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">HOME</button>
+<button style="width:180px;height:56px;background:#A6D854;border:4px solid #1D2030;color:#292D3E;font-family:inherit;font-size:11px;cursor:pointer">TASKS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">GOALS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">SHOP</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">ITEMS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">SETTINGS</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

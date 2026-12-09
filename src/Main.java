@@ -1,67 +1,151 @@
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.io.File;
 import javax.swing.*;
 
 import core.GameManager;
-import core.PlaceholderPet;
-import core.PlaceholderPlayer;
-import ui.GoalManagementPanel;
-import ui.TaskManagementPanel;
+import core.Pet;
+import core.Player;
+import core.Scientist;
+import inventory.Inventory;
+import shop.Shop;
+import storage.SaveManager;
+import tasks.Task;
+import ui.GoalsPanel;
+import ui.HomePanel;
+import ui.InventoryPanel;
+import ui.NavBar;
+import ui.PixelAssets;
+import ui.SettingsPanel;
+import ui.ShopPanel;
+import ui.TasksPanel;
+import ui.TopBar;
 
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override public void run() {
-                GameManager gm = new GameManager();
-                JFrame frame = new JFrame("OOP Time Bwaa");
-                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                frame.setSize(1100, 720);
-                frame.setLocationRelativeTo(null);
+                final File saveFile = new File("savegame.properties");
 
-                JLabel status = new JLabel();
-                Runnable refreshStatus = new Runnable() {
+                final tasks.TaskManager taskManager = new tasks.TaskManager();
+                final Player player = new Player(0);
+                final Pet pet = new Pet(100);
+                final Scientist scientist = new Scientist();
+                final Inventory inventory = new Inventory();
+                final Shop shop = new Shop();
+                final core.PlaceholderVisualSystem visuals = new core.PlaceholderVisualSystem();
+
+                final GameManager gm = new GameManager(taskManager, player, pet, scientist, inventory, visuals);
+
+                // load save if present
+                try { SaveManager.load(gm, saveFile); } catch (Exception ignored) {}
+
+                final JFrame frame = new JFrame("Task or Trouble");
+                frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+                frame.setSize(1280, 760); // a bit extra for title bar; content is 1280x720
+                frame.setResizable(false);
+                frame.setLocationRelativeTo(null);
+                frame.getContentPane().setBackground(PixelAssets.DEEP);
+                frame.setLayout(new BorderLayout());
+
+                final TopBar topBar = new TopBar(gm);
+                final CardLayout cards = new CardLayout();
+                final JPanel content = new JPanel(cards);
+                content.setPreferredSize(new Dimension(1280, 552));
+                content.setBackground(PixelAssets.SLATE);
+
+                final HomePanel home = new HomePanel(gm);
+                final Runnable onChange = new Runnable() {
                     @Override public void run() {
-                        int coins = 0;
-                        int happiness = 0;
-                        if (gm.getPlayer() instanceof PlaceholderPlayer) coins = ((PlaceholderPlayer) gm.getPlayer()).getCoins();
-                        if (gm.getPet() instanceof PlaceholderPet) happiness = ((PlaceholderPet) gm.getPet()).getHappiness();
-                        status.setText("Coins: " + coins + "   |   Pet Happiness: " + happiness + "/100");
+                        topBar.refresh();
+                        home.refresh();
+                        // auto save
+                        try { SaveManager.save(gm, saveFile); } catch (Exception ignored) {}
                     }
                 };
 
-                TaskManagementPanel taskPanel = new TaskManagementPanel(gm, refreshStatus);
-                GoalManagementPanel goalPanel = new GoalManagementPanel(gm, refreshStatus);
+                final TasksPanel tasksPanel = new TasksPanel(gm, onChange);
+                final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
+                final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);
+                final InventoryPanel invPanel = new InventoryPanel(gm, shop, onChange);
+                final SettingsPanel settingsPanel = new SettingsPanel();
 
-                JTabbedPane tabs = new JTabbedPane();
-                tabs.addTab("Tasks", taskPanel);
-                tabs.addTab("Goals", goalPanel);
-                tabs.addChangeListener(e -> { goalPanel.refresh(); refreshStatus.run(); });
+                content.add(home, "HOME");
+                content.add(tasksPanel, "TASKS");
+                content.add(goalsPanel, "GOALS");
+                content.add(shopPanel, "SHOP");
+                content.add(invPanel, "ITEMS");
+                content.add(settingsPanel, "SETTINGS");
 
-                JPanel top = new JPanel(new BorderLayout());
-                top.setBorder(BorderFactory.createEmptyBorder(8, 12, 0, 12));
-                JLabel title = new JLabel("OOP Time Bwaa");
-                title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-                top.add(title, BorderLayout.WEST);
-                top.add(status, BorderLayout.EAST);
+                final NavBar nav = new NavBar(new NavBar.NavListener() {
+                    @Override public void onNavigate(String screen) {
+                        if ("TASKS".equals(screen)) tasksPanel.refresh();
+                        if ("GOALS".equals(screen)) goalsPanel.refresh();
+                        if ("SHOP".equals(screen)) shopPanel.refresh();
+                        if ("ITEMS".equals(screen)) invPanel.refresh();
+                        home.refresh();
+                        topBar.refresh();
+                        cards.show(content, screen);
+                    }
+                });
 
-                frame.add(top, BorderLayout.NORTH);
-                frame.add(tabs, BorderLayout.CENTER);
+                frame.add(topBar, BorderLayout.NORTH);
+                frame.add(content, BorderLayout.CENTER);
+                frame.add(nav, BorderLayout.SOUTH);
 
-                // Periodic expiration check (A05 hook)
-                new Timer(30000, e -> {
-                    java.util.List<tasks.Task> newlyFailed = gm.getTaskManager().checkExpirations(java.time.LocalDateTime.now());
-                    for (tasks.Task t : newlyFailed) {
+                // periodic expiration check (A05 hook) - also applies failure penalties via GameManager
+                new Timer(15000, e -> {
+                    java.util.List<Task> newlyFailed = gm.getTaskManager().checkExpirations(java.time.LocalDateTime.now());
+                    for (Task t : newlyFailed) {
                         gm.failTask(t.getTaskId());
                     }
                     if (!newlyFailed.isEmpty()) {
-                        taskPanel.refreshList();
-                        goalPanel.refresh();
-                        refreshStatus.run();
+                        tasksPanel.refresh();
+                        goalsPanel.refresh();
+                        onChange.run();
+                    } else {
+                        // keep time-sensitive UI fresh
+                        topBar.refresh();
                     }
                 }).start();
 
-                refreshStatus.run();
+                frame.addWindowListener(new WindowAdapter() {
+                    @Override public void windowClosing(WindowEvent e) {
+                        try { SaveManager.save(gm, saveFile); } catch (Exception ignored) {}
+                        frame.dispose();
+                        System.exit(0);
+                    }
+                });
+
+                // seed a tiny bit of starter data if fresh save
+                if (gm.getTaskManager().listTasks().isEmpty() && gm.listGoals().isEmpty() && player.getCoins() == 0) {
+                    seedDemoData(gm);
+                    onChange.run();
+                }
+
+                onChange.run();
+                frame.pack();
+                frame.setSize(1296, 759); // account for window chrome; keep close
+                frame.setLocationRelativeTo(null);
                 frame.setVisible(true);
             }
         });
     }
+
+    private static void seedDemoData(GameManager gm) {
+        try {
+            goals.Goal goal = new goals.Goal("Prepare for OOP Final Exam", "");
+            gm.addGoal(goal);
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            Task t1 = gm.getTaskManager().createTask("easy", "Review classes and objects", "", now.plusHours(2), goal.getGoalId());
+            Task t2 = gm.getTaskManager().createTask("medium", "Study inheritance", "", now.plusDays(1).withHour(9).withMinute(0), goal.getGoalId());
+            Task t3 = gm.getTaskManager().createTask("medium", "Practice polymorphism", "", now.plusDays(2).withHour(18).withMinute(0), goal.getGoalId());
+            Task t4 = gm.getTaskManager().createTask("hard", "Create a practice program", "", now.plusDays(3).withHour(23).withMinute(59), goal.getGoalId());
+            goal.addTask(t1.getTaskId()); goal.addTask(t2.getTaskId()); goal.addTask(t3.getTaskId()); goal.addTask(t4.getTaskId());
+            // mark first as completed? leave active for demo
+            if (gm.getPlayer() instanceof Player) ((Player) gm.getPlayer()).setCoins(185);
+        } catch (Exception ignored) {}
+    }
 }
+
