@@ -64,7 +64,8 @@ public class HomePanel extends JPanel {
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
     private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
-    private final JTextArea feedback = new JTextArea("Click Bwaa or use PET/PLAY to cheer them up.");
+    private final JTextPane feedback = new JTextPane();
+    private final JPanel feedbackWrap = new JPanel(new GridBagLayout());
     private final Petting petting = new Petting();
     private final Playing playing = new Playing();
     private final javax.swing.Timer effectTimer;
@@ -132,16 +133,22 @@ public class HomePanel extends JPanel {
         playButton.setToolTipText("Play with Bwaa for +4 happiness (5 min cooldown)");
         add(petButton);
         add(playButton);
-        feedback.setFont(PixelAssets.FONT_10);
-        feedback.setForeground(PixelAssets.MIST);
-        feedback.setLineWrap(true);
-        feedback.setWrapStyleWord(true);
+
+        feedbackWrap.setOpaque(false);
+        feedbackWrap.setBounds(664, 488, 560, 44); // same vertical band as buttons
         feedback.setOpaque(false);
         feedback.setEditable(false);
         feedback.setFocusable(false);
         feedback.setBorder(BorderFactory.createEmptyBorder());
-        feedback.setBounds(664, 486, 560, 48);
-        add(feedback);
+        feedback.setHighlighter(null);
+        GridBagConstraints fgc = new GridBagConstraints();
+        fgc.gridx = 0; fgc.gridy = 0;
+        fgc.weightx = 1; fgc.weighty = 1;
+        fgc.fill = GridBagConstraints.HORIZONTAL;
+        fgc.anchor = GridBagConstraints.CENTER;
+        feedbackWrap.add(feedback, fgc);
+        add(feedbackWrap);
+        setFeedbackText("Click Bwaa or use PET/PLAY to cheer them up.", PixelAssets.MIST);
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
         add(enclosureFrontLabel);
@@ -258,8 +265,7 @@ public class HomePanel extends JPanel {
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
         AudioManager.playFail();
-        feedback.setForeground(PixelAssets.ORANGE);
-        feedback.setText(consequence.getName().toUpperCase() + "! " + consequence.getDescription());
+        setFeedbackText(consequence.getName().toUpperCase() + "! " + consequence.getDescription(), PixelAssets.ORANGE);
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
@@ -332,12 +338,10 @@ public class HomePanel extends JPanel {
             showReward();
             shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
-            feedback.setForeground(PixelAssets.LIME);
-            feedback.setText(interaction.getName().toUpperCase() + "! " + result.message + gain);
+            setFeedbackText(interaction.getName().toUpperCase() + "! " + result.message + gain, PixelAssets.LIME);
             setBubbleText(result.message);
         } else {
-            feedback.setForeground(PixelAssets.YELLOW);
-            feedback.setText(result.message);
+            setFeedbackText(result.message, PixelAssets.YELLOW);
         }
         if (result.success) onChange.run();
         else updateButtons();
@@ -374,9 +378,25 @@ public class HomePanel extends JPanel {
         SimpleAttributeSet center = new SimpleAttributeSet();
         StyleConstants.setAlignment(center, StyleConstants.ALIGN_CENTER);
         StyleConstants.setLineSpacing(center, 0.15f);
+        StyleConstants.setFontFamily(center, PixelAssets.loadFont(12f).getFamily());
+        StyleConstants.setFontSize(center, PixelAssets.loadFont(12f).getSize());
         doc.setParagraphAttributes(0, doc.getLength(), center, false);
-        bubbleText.setFont(PixelAssets.FONT_12);
+        bubbleText.setFont(PixelAssets.loadFont(12f));
         bubbleText.setForeground(PixelAssets.NAVY);
+    }
+
+    private void setFeedbackText(String text, Color color) {
+        String safe = text == null ? "" : text.trim();
+        feedback.setText(safe);
+        StyledDocument doc = feedback.getStyledDocument();
+        SimpleAttributeSet left = new SimpleAttributeSet();
+        StyleConstants.setAlignment(left, StyleConstants.ALIGN_LEFT);
+        StyleConstants.setLineSpacing(left, 0.15f);
+        StyleConstants.setFontFamily(left, PixelAssets.loadFont(10f).getFamily());
+        StyleConstants.setFontSize(left, PixelAssets.loadFont(10f).getSize());
+        doc.setParagraphAttributes(0, doc.getLength(), left, false);
+        feedback.setFont(PixelAssets.loadFont(10f));
+        feedback.setForeground(color);
     }
 
     /** Nearest-neighbour scaled icon, cached so animation frames are cheap. */

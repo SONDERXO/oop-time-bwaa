@@ -26,6 +26,7 @@ public final class AudioManager {
             bgmClip = AudioSystem.getClip();
             bgmClip.open(in);
             applyVolume(bgmClip, musicVolume);
+            bgmClip.setLoopPoints(0, -1);
             bgmClip.loop(Clip.LOOP_CONTINUOUSLY);
             bgmClip.start();
         } catch (Exception ignored) {
