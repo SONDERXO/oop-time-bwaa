@@ -59,9 +59,9 @@ public class HomePanel extends JPanel {
     private final JLabel bubbleText = new JLabel();
     private final JPanel bubble;
     private final JPanel pointer;
-    private final JButton petButton = PixelAssets.primaryButton("PET", 120, 44);
-    private final JButton playButton = PixelAssets.primaryButton("PLAY", 120, 44);
-    private final JLabel feedback = new JLabel(" ");
+    private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
+    private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
+    private final JLabel feedback = new JLabel("<html>Click Bwaa or use PET/PLAY to cheer them up.</html>");
     private final Petting petting = new Petting();
     private final Playing playing = new Playing();
     private final javax.swing.Timer effectTimer;
@@ -112,13 +112,15 @@ public class HomePanel extends JPanel {
         scientistLabel.setBounds(1000, 260, 144, 208); // 18x26 sprite at 8x, standing on the floor line
         add(scientistLabel);
 
-        petButton.setBounds(340, 490, 120, 44);
-        playButton.setBounds(476, 490, 120, 44);
+        petButton.setBounds(340, 488, 148, 44);
+        petButton.setToolTipText("Pet Bwaa for +2 happiness (1 min cooldown)");
+        playButton.setBounds(500, 488, 148, 44);
+        playButton.setToolTipText("Play with Bwaa for +4 happiness (5 min cooldown)");
         add(petButton);
         add(playButton);
-        feedback.setFont(PixelAssets.FONT_10);
+        feedback.setFont(PixelAssets.FONT_9);
         feedback.setForeground(PixelAssets.MIST);
-        feedback.setBounds(620, 490, 600, 44);
+        feedback.setBounds(664, 484, 580, 52);
         add(feedback);
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
@@ -131,6 +133,7 @@ public class HomePanel extends JPanel {
         add(glassesLabel);
         add(hatLabel);
         hamsterLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        hamsterLabel.setToolTipText("Click to pet Bwaa");
         hamsterLabel.addMouseListener(new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) { interact(petting); }
         });
@@ -299,22 +302,36 @@ public class HomePanel extends JPanel {
         Pet pet = currentPet();
         if (pet == null) return;
         ActionResult result = interaction.perform(pet);
-        feedback.setText("<html>" + escape(result.message) + "</html>");
+        if (result.success) {
+            showReward();
+            shakeUntil = System.currentTimeMillis() + 350; // small happy shake
+            String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
+            feedback.setText("<html><span style='color:#A6D854'>" + escape(interaction.getName().toUpperCase() + "! ") + "</span>" + escape(result.message + gain) + "</html>");
+            bubbleText.setText("<html>" + escape(result.message) + "</html>");
+        } else {
+            feedback.setText("<html><span style='color:#FFD166'>" + escape(result.message) + "</span></html>");
+        }
         if (result.success) onChange.run();
         else updateButtons();
     }
 
     private void updateButtons() {
-        updateButton(petButton, "PET", petting);
-        updateButton(playButton, "PLAY", playing);
+        updateButton(petButton, "PET +2", petting);
+        updateButton(playButton, "PLAY +4", playing);
     }
 
     private void updateButton(JButton button, String label, Interaction interaction) {
+        Pet pet = currentPet();
         long wait = interaction.secondsUntilReady(LocalDateTime.now());
-        boolean ready = wait == 0 && currentPet() != null;
+        boolean full = pet != null && pet.getHappiness() >= Pet.MAX_HAPPINESS;
+        boolean ready = wait == 0 && pet != null && !full;
         button.setEnabled(ready);
-        button.setText(ready ? label : label + " " + wait + "s");
-        button.setBackground(ready ? PixelAssets.LIME : PixelAssets.NAVY);
+        if (full) {
+            button.setText("MAX HAPPY");
+        } else {
+            button.setText(ready ? label : "WAIT " + wait + "s");
+        }
+        button.setBackground(ready ? PixelAssets.LIME : new Color(0x3B4160));
         button.setForeground(ready ? PixelAssets.NAVY : PixelAssets.MIST);
     }
 
