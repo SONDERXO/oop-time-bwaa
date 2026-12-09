@@ -42,6 +42,7 @@ public class PetSystemTests {
         eq(100, new Hamster("A", 250).getHappiness(), "constructor clamps high");
         eq(0, new Hamster("A", -1).getHappiness(), "constructor clamps low");
 
+        ok("happy".equals(MoodState.HAPPY.key()) && "sulking".equals(MoodState.SULKING.key()), "mood keys match sprite names");
         ok(MoodState.fromHappiness(100) == MoodState.HAPPY, "mood 100 HAPPY");
         ok(MoodState.fromHappiness(75) == MoodState.HAPPY, "mood 75 HAPPY");
         ok(MoodState.fromHappiness(74) == MoodState.NORMAL, "mood 74 NORMAL");

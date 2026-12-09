@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import core.GameManager;
-import core.Pet;
+import pet.Pet;
 import core.Player;
 import core.Scientist;
 import goals.Goal;

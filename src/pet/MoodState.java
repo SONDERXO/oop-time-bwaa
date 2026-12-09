@@ -20,6 +20,9 @@ public enum MoodState {
         this.maxHappiness = maxHappiness;
     }
 
+    /** Lowercase name used in sprite file names, e.g. "happy" for hamster_happy.png. */
+    public String key() { return name().toLowerCase(); }
+
     public int getMinHappiness() { return minHappiness; }
     public int getMaxHappiness() { return maxHappiness; }
 
