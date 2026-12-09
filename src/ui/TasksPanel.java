@@ -91,7 +91,13 @@ public class TasksPanel extends JPanel {
 
         JButton todayBtn = smallBtn("TODAY");
         todayBtn.setBounds(20, 166, 108, 28);
-        todayBtn.addActionListener(e -> setDeadline(LocalDateTime.now().withHour(18).withMinute(0).withSecond(0).withNano(0)));
+        todayBtn.addActionListener(e -> {
+            LocalDateTime dt = LocalDateTime.now().withHour(18).withMinute(0).withSecond(0).withNano(0);
+            if (dt.isBefore(LocalDateTime.now().plusMinutes(1))) {
+                dt = LocalDateTime.now().plusHours(1).withSecond(0).withNano(0);
+            }
+            setDeadline(dt);
+        });
         form.add(todayBtn);
         JButton tomorrowBtn = smallBtn("TOMORROW");
         tomorrowBtn.setBounds(136, 166, 112, 28);
@@ -150,11 +156,26 @@ public class TasksPanel extends JPanel {
     }
 
     private JSpinner makeDateSpinner() {
-        SpinnerDateModel model = new SpinnerDateModel(new Date(), null, null, java.util.Calendar.DAY_OF_MONTH);
+        Date todayStart = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
+        SpinnerDateModel model = new SpinnerDateModel(new Date(), todayStart, null, java.util.Calendar.DAY_OF_MONTH);
         JSpinner spinner = new JSpinner(model);
-        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "yyyy-MM-dd");
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "dd-MM-yyyy");
         spinner.setEditor(editor);
         styleSpinner(spinner);
+        // Select day field first (not year) when focused.
+        final javax.swing.JFormattedTextField tf = editor.getTextField();
+        tf.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override public void focusGained(java.awt.event.FocusEvent e) {
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override public void run() {
+                        String text = tf.getText();
+                        if (text != null && text.length() >= 2) {
+                            tf.select(0, 2); // dd
+                        }
+                    }
+                });
+            }
+        });
         spinner.addChangeListener(e -> updateDeadlinePreview());
         return spinner;
     }
@@ -193,6 +214,9 @@ public class TasksPanel extends JPanel {
 
     private void setDeadline(LocalDateTime dt) {
         if (dt == null) dt = defaultDeadline();
+        if (dt.isBefore(LocalDateTime.now().plusMinutes(1))) {
+            dt = LocalDateTime.now().plusMinutes(30).withSecond(0).withNano(0);
+        }
         Date datePart = Date.from(dt.toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant());
         Date timePart = Date.from(dt.atZone(ZoneId.systemDefault()).toInstant());
         dateSpinner.setValue(datePart);
