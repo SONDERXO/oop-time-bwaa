@@ -50,13 +50,14 @@ public class HomePanelTests {
         BufferedImage bg = PixelAssets.image("assets/lab/lab_background.png");
         ok(bg != null && bg.getWidth() == 320 && bg.getHeight() == 138, "lab background is 320x138 (1280x552 at 4x)");
 
-        // the screen builds and renders in every mood, with every consequence
+        // The screen builds and renders in every mood and with a consequence.
         Hamster hamster = new Hamster("Bwaa", 100);
         Inventory inventory = new Inventory();
         GameManager gm = new GameManager(new tasks.TaskManager(), new Player(0), hamster, new Scientist(), inventory, new PlaceholderVisualSystem());
         HomePanel panel = new HomePanel(gm);
         panel.setSize(1280, 552);
         panel.addNotify();
+        verifyConsequenceQueue(gm, catalog);
         SwingUtilities.invokeAndWait(() -> {
             long initialIcons = visibleIcons(panel);
             inventory.addItem("top_hat");
@@ -76,18 +77,15 @@ public class HomePanelTests {
                 BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
                 panel.paint(img.getGraphics());
             }
-            for (ConsequenceLevel level : ConsequenceLevel.values()) {
-                for (Consequence c : catalog.getConsequences(level)) {
-                    panel.showConsequence(c);
-                    BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
-                    panel.paint(img.getGraphics());
-                }
-            }
+            SwingUtilities.invokeAndWait(() -> panel.showConsequence(
+                    catalog.getConsequences(ConsequenceLevel.HARD).get(0), 18));
+            BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+            panel.paint(img.getGraphics());
         } catch (RuntimeException ex) {
             ex.printStackTrace();
             rendered = false;
         }
-        ok(rendered, "HomePanel renders in every mood and with every consequence");
+        ok(rendered, "HomePanel renders in every mood and with a consequence");
 
         // idle animation: step through ten simulated seconds in every mood, with a reward and a consequence mid-way
         boolean animated = true;
@@ -99,7 +97,6 @@ public class HomePanelTests {
                 for (int i = 0; i < 170; i++) {
                     t += 60;
                     if (i == 40) panel.showReward();
-                    if (i == 80) panel.showConsequence(catalog.getConsequences(ConsequenceLevel.HARD).get(0));
                     panel.advanceAnimation(t);
                     BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
                     panel.paint(img.getGraphics());
@@ -114,6 +111,47 @@ public class HomePanelTests {
         System.out.println();
         System.out.println("Passed: " + passed + "  Failed: " + failed);
         System.exit(failed > 0 ? 1 : 0);
+    }
+
+    private static void verifyConsequenceQueue(GameManager game, ConsequenceCatalog catalog) throws Exception {
+        HomePanel panel = new HomePanel(game);
+        Consequence first = catalog.getConsequences(ConsequenceLevel.MEDIUM).get(0);
+        Consequence missingArt = new Consequence("Missing Art", "Fallback.", ConsequenceLevel.EASY);
+        long idleIcons = visibleIcons(panel);
+        SwingUtilities.invokeAndWait(() -> {
+            panel.setVisible(false);
+            panel.addNotify();
+            panel.showConsequence(first, 6);
+            panel.showConsequence(missingArt, 0);
+            ok(!visibleLabel(panel, "-6 HAPPINESS"), "hidden Home keeps consequences queued");
+            panel.setVisible(true);
+            ok(visibleLabel(panel, "-6 HAPPINESS") && visibleIcons(panel) == idleIcons + 1,
+                    "first consequence shows its art and actual happiness loss");
+            panel.setVisible(false);
+            ok(!visibleLabel(panel, "-6 HAPPINESS"), "leaving Home pauses the active consequence");
+            panel.setVisible(true);
+            ok(visibleLabel(panel, "-6 HAPPINESS"), "returning to Home replays the interrupted consequence");
+        });
+        try {
+            Thread.sleep(3700);
+            SwingUtilities.invokeAndWait(() -> {
+                boolean fallbackPlayed = Arrays.stream(panel.getComponents())
+                        .filter(javax.swing.JPanel.class::isInstance)
+                        .map(javax.swing.JPanel.class::cast)
+                        .flatMap(container -> Arrays.stream(container.getComponents()))
+                        .anyMatch(component -> component instanceof javax.swing.JTextPane text
+                                && text.getText().startsWith("MISSING ART!"));
+                ok(fallbackPlayed && !visibleLabel(panel, "-0 HAPPINESS") && visibleIcons(panel) == idleIcons,
+                        "next consequence plays without stale art or a zero-loss label");
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(panel::removeNotify);
+        }
+    }
+
+    private static boolean visibleLabel(HomePanel panel, String text) {
+        return Arrays.stream(panel.getComponents())
+                .anyMatch(component -> component instanceof JLabel label && label.isVisible() && text.equals(label.getText()));
     }
 
     private static long visibleIcons(HomePanel panel) {

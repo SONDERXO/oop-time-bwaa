@@ -146,7 +146,7 @@ public class GameManager {
         pet.applyPenalty((int) Math.round(task.happinessPenalty() * mitigation));
         int happinessDelta = pet.getHappiness() - previousHappiness;
         scientist.onTaskFailed(task);
-        visualSystem.playConsequence(task.getDifficulty());
+        visualSystem.playConsequence(task.getDifficulty(), -happinessDelta);
         if (happinessDelta < 0) visualSystem.playDamageFeedback();
         return new ActionResult(true, "Task failed.", 0, happinessDelta, true);
     }

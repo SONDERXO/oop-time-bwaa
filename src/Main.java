@@ -93,7 +93,7 @@ public class Main {
                 };
 
                 home.setOnChange(onChange);
-                visuals.setListener(home::showConsequence);
+                visuals.setConsequenceListener(home::showConsequence);
                 visuals.setRewardListener(home::showReward);
                 visuals.setDamageListener(damageFlash::trigger);
                 final TasksPanel tasksPanel = new TasksPanel(gm, onChange);

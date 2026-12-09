@@ -1,6 +1,6 @@
 package ui;
 
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import javax.swing.SwingUtilities;
 
 import core.VisualSystemApi;
@@ -14,11 +14,13 @@ import tasks.Task;
  */
 public class HomeVisuals implements VisualSystemApi {
     private final ConsequenceCatalog catalog = new ConsequenceCatalog();
-    private Consumer<Consequence> listener;
+    private BiConsumer<Consequence, Integer> consequenceListener;
     private Runnable rewardListener;
     private Runnable damageListener;
 
-    public void setListener(Consumer<Consequence> listener) { this.listener = listener; }
+    public void setConsequenceListener(BiConsumer<Consequence, Integer> listener) {
+        this.consequenceListener = listener;
+    }
 
     public void setRewardListener(Runnable rewardListener) { this.rewardListener = rewardListener; }
     public void setDamageListener(Runnable damageListener) { this.damageListener = damageListener; }
@@ -36,13 +38,9 @@ public class HomeVisuals implements VisualSystemApi {
     }
 
     @Override
-    public void playConsequence(String difficulty) {
+    public void playConsequence(String difficulty, int happinessLost) {
         final Consequence consequence = catalog.pick(difficulty);
-        final Consumer<Consequence> target = listener;
-        if (target != null) {
-            SwingUtilities.invokeLater(new Runnable() {
-                @Override public void run() { target.accept(consequence); }
-            });
-        }
+        final BiConsumer<Consequence, Integer> target = consequenceListener;
+        if (target != null) SwingUtilities.invokeLater(() -> target.accept(consequence, happinessLost));
     }
 }

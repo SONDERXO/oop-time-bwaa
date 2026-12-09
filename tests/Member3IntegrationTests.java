@@ -119,15 +119,18 @@ public class Member3IntegrationTests {
                 && loaded.settings().getEffectsVolume() == 42, "settings restored");
         Task next = reopened.getTaskManager().createTask("medium", "Review", "", now.minusMinutes(1));
         check(reopened.failTask(next.getTaskId(), now).happinessDelta == -6 && visuals.consequences == 1
-                && visuals.damageEvents == 1 && !restored.owns("helmet"),
+                && visuals.happinessLost == 6 && visuals.damageEvents == 1 && !restored.owns("helmet"),
                 "helmet halves the next penalty after reopening and damage feedback still plays");
         reopened.failTask(next.getTaskId(), now);
         check(visuals.damageEvents == 1, "already penalized tasks do not repeat damage feedback");
 
-        reopened.getPet().applyPenalty(reopened.getPet().getHappiness());
+        reopened.getPet().applyPenalty(reopened.getPet().getHappiness() - 3);
+        Task nearZero = reopened.getTaskManager().createTask("hard", "Practice more", "", now.minusMinutes(1));
+        check(reopened.failTask(nearZero.getTaskId(), now).happinessDelta == -3 && visuals.happinessLost == 3
+                && visuals.damageEvents == 2, "feedback shows the actual loss when happiness reaches zero");
         Task atZero = reopened.getTaskManager().createTask("easy", "Practice again", "", now.minusMinutes(1));
         check(reopened.failTask(atZero.getTaskId(), now).happinessDelta == 0
-                && visuals.consequences == 2 && visuals.damageEvents == 1,
+                && visuals.consequences == 3 && visuals.happinessLost == 0 && visuals.damageEvents == 2,
                 "the consequence still plays at zero happiness without damage feedback");
 
         Files.writeString(save, "{broken");
@@ -171,7 +174,11 @@ public class Member3IntegrationTests {
     private static final class RecordingVisuals implements VisualSystemApi {
         int consequences;
         int damageEvents;
-        @Override public void playConsequence(String difficulty) { consequences++; }
+        int happinessLost;
+        @Override public void playConsequence(String difficulty, int happinessLost) {
+            consequences++;
+            this.happinessLost = happinessLost;
+        }
         @Override public void playDamageFeedback() { damageEvents++; }
         @Override public void playRewardAnimation(Task task) {}
     }

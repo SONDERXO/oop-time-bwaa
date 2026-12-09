@@ -1,10 +1,14 @@
 package ui;
 
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Locale;
 import javax.swing.*;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
@@ -57,6 +61,7 @@ public class HomePanel extends JPanel {
     private final JLabel hatLabel = new JLabel();
     private final JLabel glassesLabel = new JLabel();
     private final JLabel effectLabel = new JLabel();
+    private final JLabel happinessLossLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel rewardLabel = new JLabel();
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
@@ -76,6 +81,9 @@ public class HomePanel extends JPanel {
     private final java.util.Map<String, ImageIcon> iconCache = new java.util.HashMap<String, ImageIcon>();
     private final java.util.Random random = new java.util.Random();
     private boolean suppressRewardSfx;
+    private final Deque<PendingConsequence> pendingConsequences = new ArrayDeque<>();
+
+    private record PendingConsequence(Consequence consequence, int happinessLost) {}
 
     // idle animation state
     private String moodKey = "happy";
@@ -84,7 +92,7 @@ public class HomePanel extends JPanel {
     private boolean hatShown;
     private boolean glassesShown;
     private boolean bobUp;
-    private boolean punished;   // true while a consequence is playing: the hamster shows its sulking face
+    private PendingConsequence activeConsequence;
     private boolean blinking;
     private int shakeDx;
     private long nextBlinkAt = System.currentTimeMillis() + BLINK_EVERY_MS;
@@ -151,6 +159,14 @@ public class HomePanel extends JPanel {
         add(feedbackWrap);
         setFeedbackText("Click Bwaa or use PET/PLAY to cheer them up.", PixelAssets.MIST);
 
+        happinessLossLabel.setBounds(HAM_X, HAM_Y - 62, 196, 24);
+        happinessLossLabel.setFont(PixelAssets.FONT_10);
+        happinessLossLabel.setForeground(PixelAssets.ORANGE);
+        happinessLossLabel.setBackground(PixelAssets.DEEP);
+        happinessLossLabel.setOpaque(true);
+        happinessLossLabel.setVisible(false);
+        add(happinessLossLabel);
+
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
         add(enclosureFrontLabel);
         rewardLabel.setVisible(false);
@@ -185,11 +201,15 @@ public class HomePanel extends JPanel {
         playButton.addActionListener(e -> interact(playing));
 
         effectTimer = new javax.swing.Timer(EFFECT_MS, e -> {
-            effectLabel.setVisible(false);
-            punished = false;
-            layoutPet();
+            clearConsequence();
+            playNextConsequence();
         });
         effectTimer.setRepeats(false);
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+            if (isShowing()) playNextConsequence();
+            else pauseConsequence();
+        });
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
         rewardTimer.setRepeats(false);
@@ -247,20 +267,48 @@ public class HomePanel extends JPanel {
         repaint();
     }
 
-    /** Draws a consequence effect over the hamster for a few seconds and shows what happened. */
-    public void showConsequence(Consequence consequence) {
+    /** Keeps each consequence available until its animation can play on Home. */
+    public void showConsequence(Consequence consequence, int happinessLost) {
         if (consequence == null) return;
-        String slug = consequence.getName().toLowerCase().replace(' ', '_');
-        BufferedImage overlay = PixelAssets.image("assets/pet/consequences/" + slug + "_overlay.png");
-        if (overlay != null) {
-            effectLabel.setIcon(iconFor("assets/pet/consequences/" + slug + "_overlay.png", HAMSTER_SCALE));
-            effectLabel.setVisible(true);
-            effectTimer.restart();
-        }
-        punished = true;
-        layoutPet();
+        pendingConsequences.addLast(new PendingConsequence(consequence, happinessLost));
+        playNextConsequence();
+    }
+
+    private void playNextConsequence() {
+        if (activeConsequence != null || !isShowing()) return;
+        PendingConsequence pending = pendingConsequences.pollFirst();
+        if (pending == null) return;
+
+        Consequence consequence = pending.consequence();
+        String slug = consequence.getName().toLowerCase(Locale.ROOT).replace(' ', '_');
+        ImageIcon overlay = iconFor("assets/pet/consequences/" + slug + "_overlay.png", HAMSTER_SCALE);
+        effectLabel.setIcon(overlay);
+        effectLabel.setVisible(overlay != null);
+        happinessLossLabel.setText("-" + pending.happinessLost() + " HAPPINESS");
+        happinessLossLabel.setVisible(pending.happinessLost() > 0);
+        rewardLabel.setVisible(false);
+        activeConsequence = pending;
+        bobUp = false;
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        setFeedbackText(consequence.getName().toUpperCase() + "! " + consequence.getDescription(), PixelAssets.ORANGE);
+        layoutPet();
+        setFeedbackText(consequence.getName().toUpperCase(Locale.ROOT) + "! " + consequence.getDescription(), PixelAssets.ORANGE);
+        effectTimer.restart();
+    }
+
+    private void pauseConsequence() {
+        if (activeConsequence == null) return;
+        pendingConsequences.addFirst(activeConsequence);
+        effectTimer.stop();
+        clearConsequence();
+    }
+
+    private void clearConsequence() {
+        activeConsequence = null;
+        effectLabel.setVisible(false);
+        happinessLossLabel.setVisible(false);
+        shakeUntil = 0;
+        shakeDx = 0;
+        layoutPet();
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
@@ -268,7 +316,7 @@ public class HomePanel extends JPanel {
         BufferedImage overlay = PixelAssets.image("assets/pet/effects/reward_overlay.png");
         if (!suppressRewardSfx) AudioManager.playComplete();
         suppressRewardSfx = false;
-        if (overlay == null) return;
+        if (overlay == null || activeConsequence != null) return;
         rewardLabel.setIcon(iconFor("assets/pet/effects/reward_overlay.png", HAMSTER_SCALE));
         rewardLabel.setVisible(true);
         layoutPet();
@@ -298,7 +346,7 @@ public class HomePanel extends JPanel {
     private void layoutPet() {
         int dx = shakeDx;
         int dy = bobUp ? -BOB_PX : 0;
-        String path = PixelAssets.hamsterSpriteFor(punished ? "sulking" : moodKey);
+        String path = PixelAssets.hamsterSpriteFor(activeConsequence != null ? "sulking" : moodKey);
         if (blinking && !isSulking()) {
             String blinkPath = path.replace(".png", "_blink.png");
             if (PixelAssets.image(blinkPath) != null) path = blinkPath;
@@ -317,7 +365,7 @@ public class HomePanel extends JPanel {
 
     /** Sulking face: the pet's mood, or any time a punishment is playing. */
     private boolean isSulking() {
-        return punished || "sulking".equals(moodKey);
+        return activeConsequence != null || "sulking".equals(moodKey);
     }
 
     private Pet currentPet() {
@@ -332,7 +380,7 @@ public class HomePanel extends JPanel {
             AudioManager.playSfx("pet");
             suppressRewardSfx = true;
             showReward();
-            shakeUntil = System.currentTimeMillis() + 350; // small happy shake
+            if (activeConsequence == null) shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
             setFeedbackText(interaction.getName().toUpperCase() + "! " + result.message + gain, PixelAssets.LIME);
             setBubbleText(result.message);
@@ -376,8 +424,8 @@ public class HomePanel extends JPanel {
     @Override public void removeNotify() {
         cooldownTimer.stop();
         animTimer.stop();
-        effectTimer.stop();
         rewardTimer.stop();
+        pauseConsequence();
         super.removeNotify();
     }
 
