@@ -123,10 +123,10 @@ public final class PixelAssets {
     public static Border line(int thickness, Color c) { return BorderFactory.createLineBorder(c, thickness); }
 
     public static String hamsterSpriteFor(String mood) {
-        if ("happy".equals(mood)) return "assets/sprites/hamster_happy.png";
-        if ("normal".equals(mood)) return "assets/sprites/hamster_normal.png";
-        if ("grumpy".equals(mood)) return "assets/sprites/hamster_grumpy.png";
-        return "assets/sprites/hamster_sulking.png";
+        if ("happy".equals(mood)) return "assets/pet/hamster_happy.png";
+        if ("normal".equals(mood)) return "assets/pet/hamster_normal.png";
+        if ("grumpy".equals(mood)) return "assets/pet/hamster_grumpy.png";
+        return "assets/pet/hamster_sulking.png";
     }
 
     public static String scientistSpriteFor(String mood) {
