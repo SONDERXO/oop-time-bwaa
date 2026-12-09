@@ -90,7 +90,8 @@ public class Member3IntegrationTests {
         game.getTaskManager().rescheduleTask(active.getTaskId(), rescheduledDeadline);
         game.useItem("distraction");
         check(game.processExpirations(now).contains(failed) && failed.isPenaltyApplied() && visuals.consequences == 0
-                && !inventory.owns("distraction"), "distraction prevents consequence and penalty");
+                && visuals.damageEvents == 0 && !inventory.owns("distraction"),
+                "distraction prevents consequence, penalty and damage feedback");
         game.useItem("helmet");
         SettingsManager settings = new SettingsManager();
         settings.setMusicEnabled(false);
@@ -118,7 +119,16 @@ public class Member3IntegrationTests {
                 && loaded.settings().getEffectsVolume() == 42, "settings restored");
         Task next = reopened.getTaskManager().createTask("medium", "Review", "", now.minusMinutes(1));
         check(reopened.failTask(next.getTaskId(), now).happinessDelta == -6 && visuals.consequences == 1
-                && !restored.owns("helmet"), "helmet halves the next penalty after reopening");
+                && visuals.damageEvents == 1 && !restored.owns("helmet"),
+                "helmet halves the next penalty after reopening and damage feedback still plays");
+        reopened.failTask(next.getTaskId(), now);
+        check(visuals.damageEvents == 1, "already penalized tasks do not repeat damage feedback");
+
+        reopened.getPet().applyPenalty(reopened.getPet().getHappiness());
+        Task atZero = reopened.getTaskManager().createTask("easy", "Practice again", "", now.minusMinutes(1));
+        check(reopened.failTask(atZero.getTaskId(), now).happinessDelta == 0
+                && visuals.consequences == 2 && visuals.damageEvents == 1,
+                "the consequence still plays at zero happiness without damage feedback");
 
         Files.writeString(save, "{broken");
         check(loader.loadGame(() -> newGame(visuals)).status() == LoadManager.Status.UNREADABLE, "corrupt save rejected");
@@ -160,7 +170,9 @@ public class Member3IntegrationTests {
 
     private static final class RecordingVisuals implements VisualSystemApi {
         int consequences;
+        int damageEvents;
         @Override public void playConsequence(String difficulty) { consequences++; }
+        @Override public void playDamageFeedback() { damageEvents++; }
         @Override public void playRewardAnimation(Task task) {}
     }
 }

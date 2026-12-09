@@ -58,19 +58,6 @@ public class HomePanel extends JPanel {
     private final JLabel glassesLabel = new JLabel();
     private final JLabel effectLabel = new JLabel();
     private final JLabel rewardLabel = new JLabel();
-    private final JPanel punishFlash = new JPanel() {
-        @Override protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setColor(getBackground());
-            g2.fillRect(0, 0, getWidth(), getHeight());
-            // subtle vignette/border for a cleaner "hit" feel
-            g2.setColor(new Color(120, 0, 0, Math.min(120, getBackground().getAlpha() + 40)));
-            g2.setStroke(new BasicStroke(10f));
-            g2.drawRect(5, 5, Math.max(0, getWidth()-10), Math.max(0, getHeight()-10));
-            g2.dispose();
-        }
-    };
-    private final javax.swing.Timer punishFlashTimer;
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
     private final JTextPane bubbleText = new JTextPane();
@@ -172,11 +159,6 @@ public class HomePanel extends JPanel {
         effectLabel.setVisible(false);
         add(effectLabel);
 
-        punishFlash.setOpaque(false);
-        punishFlash.setBackground(new Color(220, 40, 40, 0));
-        punishFlash.setBounds(0, 0, W, H);
-        punishFlash.setVisible(false);
-        add(punishFlash, 0);
         add(glassesLabel);
         add(hatLabel);
         hamsterLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -211,8 +193,6 @@ public class HomePanel extends JPanel {
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
         rewardTimer.setRepeats(false);
-        punishFlashTimer = new javax.swing.Timer(35, null);
-        punishFlashTimer.setRepeats(true);
         animTimer = new javax.swing.Timer(60, e -> advanceAnimation(System.currentTimeMillis()));
 
         refresh();
@@ -280,8 +260,6 @@ public class HomePanel extends JPanel {
         punished = true;
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        AudioManager.playPunish();
-        triggerPunishFlash();
         setFeedbackText(consequence.getName().toUpperCase() + "! " + consequence.getDescription(), PixelAssets.ORANGE);
     }
 
@@ -400,7 +378,6 @@ public class HomePanel extends JPanel {
         animTimer.stop();
         effectTimer.stop();
         rewardTimer.stop();
-        punishFlashTimer.stop();
         super.removeNotify();
     }
 
@@ -447,32 +424,6 @@ public class HomePanel extends JPanel {
         icon = new ImageIcon(PixelAssets.scaleNearest(img, img.getWidth() * scale, img.getHeight() * scale));
         iconCache.put(key, icon);
         return icon;
-    }
-
-    private void triggerPunishFlash() {
-        final long start = System.currentTimeMillis();
-        final int duration = 420;
-        punishFlash.setVisible(true);
-        punishFlashTimer.stop();
-        for (java.awt.event.ActionListener al : punishFlashTimer.getActionListeners()) punishFlashTimer.removeActionListener(al);
-        punishFlashTimer.addActionListener(e -> {
-            float t = (System.currentTimeMillis() - start) / (float) duration;
-            if (t >= 1f) {
-                punishFlash.setBackground(new Color(220, 40, 40, 0));
-                punishFlash.setVisible(false);
-                punishFlash.repaint();
-                punishFlashTimer.stop();
-                return;
-            }
-            // quick rise then smooth fade (feels like an impact flash)
-            float alpha;
-            if (t < 0.2f) alpha = t / 0.2f;
-            else alpha = 1f - ((t - 0.2f) / 0.8f);
-            int a = Math.max(0, Math.min(90, Math.round(alpha * 90)));
-            punishFlash.setBackground(new Color(220, 40, 40, a));
-            punishFlash.repaint();
-        });
-        punishFlashTimer.start();
     }
 
     private String escape(String s) {

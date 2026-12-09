@@ -16,10 +16,18 @@ public class HomeVisuals implements VisualSystemApi {
     private final ConsequenceCatalog catalog = new ConsequenceCatalog();
     private Consumer<Consequence> listener;
     private Runnable rewardListener;
+    private Runnable damageListener;
 
     public void setListener(Consumer<Consequence> listener) { this.listener = listener; }
 
     public void setRewardListener(Runnable rewardListener) { this.rewardListener = rewardListener; }
+    public void setDamageListener(Runnable damageListener) { this.damageListener = damageListener; }
+
+    @Override
+    public void playDamageFeedback() {
+        final Runnable target = damageListener;
+        if (target != null) SwingUtilities.invokeLater(target);
+    }
 
     @Override
     public void playRewardAnimation(Task task) {

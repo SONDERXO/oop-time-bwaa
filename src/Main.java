@@ -28,6 +28,7 @@ import ui.TasksPanel;
 import ui.TopBar;
 import ui.AudioManager;
 import ui.CutsceneDialog;
+import ui.DamageFlash;
 
 public class Main {
     public static void main(String[] args) {
@@ -59,6 +60,8 @@ public class Main {
                 content.setBackground(PixelAssets.SLATE);
 
                 final HomePanel home = new HomePanel(gm);
+                final DamageFlash damageFlash = new DamageFlash();
+                frame.setGlassPane(damageFlash);
                 final Runnable save = new Runnable() {
                     private boolean backupNeeded = loaded.status() == LoadManager.Status.UNREADABLE && Files.exists(savePath);
                     private boolean errorShown;
@@ -92,6 +95,7 @@ public class Main {
                 home.setOnChange(onChange);
                 visuals.setListener(home::showConsequence);
                 visuals.setRewardListener(home::showReward);
+                visuals.setDamageListener(damageFlash::trigger);
                 final TasksPanel tasksPanel = new TasksPanel(gm, onChange);
                 final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
                 final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);
