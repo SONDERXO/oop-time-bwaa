@@ -1,32 +1,37 @@
-# OOP Time Bwaa (Task or Trouble)
+# Task or Trouble
 
-Java Swing to-do/pet game where completing tasks keeps your hamster (and the scientist's machine) happy. Miss tasks and the hamster gets punished.
+A Java Swing pixel-art productivity game where finishing tasks keeps your hamster happy and powers the scientist's lab. Miss deadlines and your hamster gets punished.
+
+## Screenshots
+
+### Home
+![Home screen](docs/screenshots/home.png)
+
+### Opening Cutscene
+![Cutscene](docs/screenshots/cutscene.png)
+
+### Tasks
+![Tasks screen](docs/screenshots/tasks.png)
+
+### Goals
+![Goals screen](docs/screenshots/goals.png)
+
+### Shop
+![Shop screen](docs/screenshots/shop.png)
+
+## Features
+- **Task system:** create tasks with difficulty, due date/time, and optional goal link
+- **Goals:** group tasks and earn a one-time bonus when all linked tasks are complete
+- **Pet system:** hamster happiness/mood, pet/play interactions with cooldowns
+- **Consequences & rewards:** missed tasks apply happiness penalties with visual/SFX feedback; completed tasks reward coins/happiness
+- **Shop & inventory:** buy and equip cosmetic/utility items
+- **Opening cutscene:** plays on app open with pet naming/start flow
+- **Pixel-art UI:** Press Start 2P font, chiptune-style music/SFX, settings controls
 
 ## Tech stack
 - **Language:** Java (JDK 17+)
 - **UI:** Swing (standard library, no external dependencies)
-- **Storage:** local properties save file (savegame.properties, auto-saved)
-
-## Features
-- Task system: create/edit/complete/fail tasks with difficulty, due date/time, and optional goal link
-- Goals: group tasks into goals and earn a one-time bonus when completed
-- Pet system: hamster happiness/mood + interactions (pet/play with cooldowns)
-- Consequences/rewards: task failure applies happiness penalty + consequence visuals/SFX; completion gives rewards
-- Shop & inventory: buy/equip cosmetic/utility items
-- Opening cutscene (plays on app open) with pet naming/start flow
-- Pixel-art UI, scientist dialogue, and background music/SFX with settings controls
-
-## Project structure
-- src/core - game coordination (GameManager) and shared APIs
-- src/tasks - task models/manager (EasyTask, MediumTask, HardTask)
-- src/goals - goal model/progress logic
-- src/pet - pet, mood, interactions, consequences
-- src/inventory / src/shop - inventory and shop systems
-- src/storage - save/load (SaveManager)
-- src/ui - Swing UI screens/panels, assets/audio helpers, cutscene
-- ssets - sprites, lab art, items, fonts, audio, cutscenes
-- 	ests - automated test suites
-- docs - asset conventions / project docs
+- **Storage:** local auto-save (savegame.properties)
 
 ## Build & run (PowerShell)
 `powershell
