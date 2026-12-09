@@ -78,6 +78,7 @@ public class HomePanel extends JPanel {
     private boolean hatShown;
     private boolean glassesShown;
     private boolean bobUp;
+    private boolean punished;   // true while a consequence is playing: the hamster shows its sulking face
     private boolean blinking;
     private int shakeDx;
     private long nextBlinkAt = System.currentTimeMillis() + BLINK_EVERY_MS;
@@ -151,7 +152,11 @@ public class HomePanel extends JPanel {
         petButton.addActionListener(e -> interact(petting));
         playButton.addActionListener(e -> interact(playing));
 
-        effectTimer = new javax.swing.Timer(EFFECT_MS, e -> effectLabel.setVisible(false));
+        effectTimer = new javax.swing.Timer(EFFECT_MS, e -> {
+            effectLabel.setVisible(false);
+            punished = false;
+            layoutPet();
+        });
         effectTimer.setRepeats(false);
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         cooldownTimer.start();
@@ -226,6 +231,8 @@ public class HomePanel extends JPanel {
             effectLabel.setVisible(true);
             effectTimer.restart();
         }
+        punished = true;
+        layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
         feedback.setText("<html>" + escape(consequence.getName().toUpperCase() + "! " + consequence.getDescription()) + "</html>");
     }
@@ -244,11 +251,11 @@ public class HomePanel extends JPanel {
     public void advanceAnimation(long now) {
         boolean changed = false;
         // breathing bounce; a sulking pet stays still
-        boolean bob = !"sulking".equals(moodKey) && (now / BOB_MS) % 2 == 1;
+        boolean bob = !isSulking() && (now / BOB_MS) % 2 == 1;
         if (bob != bobUp) { bobUp = bob; changed = true; }
         // blink every few seconds (sulking eyes are already closed)
         boolean blink = false;
-        if (!"sulking".equals(moodKey)) {
+        if (!isSulking()) {
             if (now >= nextBlinkAt + BLINK_MS) nextBlinkAt = now + BLINK_EVERY_MS + random.nextInt(1500);
             blink = now >= nextBlinkAt && now < nextBlinkAt + BLINK_MS;
         }
@@ -263,8 +270,8 @@ public class HomePanel extends JPanel {
     private void layoutPet() {
         int dx = shakeDx;
         int dy = bobUp ? -BOB_PX : 0;
-        String path = PixelAssets.hamsterSpriteFor(moodKey);
-        if (blinking) {
+        String path = PixelAssets.hamsterSpriteFor(punished ? "sulking" : moodKey);
+        if (blinking && !isSulking()) {
             String blinkPath = path.replace(".png", "_blink.png");
             if (PixelAssets.image(blinkPath) != null) path = blinkPath;
         }
@@ -277,6 +284,11 @@ public class HomePanel extends JPanel {
         int pad = EFFECT_PAD * HAMSTER_SCALE;
         effectLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
         rewardLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
+    }
+
+    /** Sulking face: the pet's mood, or any time a punishment is playing. */
+    private boolean isSulking() {
+        return punished || "sulking".equals(moodKey);
     }
 
     private Pet currentPet() {
