@@ -1,35 +1,29 @@
 # Pet design: Pixel Hamster (B01)
 
-Master sprite: `assets/pet/hamster_master.png` (32x32 px, transparent background, "Normal" face).
-Preview sheet: `docs/design/hamster_master_preview.png`.
+Master sprite: `assets/pet/hamster_master.png` (14x15 px, transparent background, "Normal" face).
+Preview: `docs/design/hamster_master_preview.png`.
 Regenerate with `py -3 tools/sprites/hamster.py` (needs Python 3 and Pillow).
 
 ## Design notes
-- Based on the team reference mockup (`Photos/hamster_design.png`): a round, head-only hamster with small ears, a cream lower face, wide-set eyes, pink nose and cheeks, and a dark plum outline.
-- Improvements over the mockup: cleaner, symmetric rounded silhouette, a light tone and a shade tone for depth, and a smile that reads clearly at 1x.
-- Pixel-perfect symmetry; all shapes are generated from the script, so variants stay consistent.
-- Display at integer scales only (8x or 10x in the lab) with nearest-neighbour scaling so pixels stay crisp.
+- A pixel-for-pixel copy of the team's reference design (`Photos/hamster_design.png`, Normal face), stored as a character grid in the script. It was checked cell by cell against the reference: 210 of 210 cells match.
+- Flat colours, thick plum outline, small ears with a pink inner pixel, wide-set tall eyes, pink nose on cream, 2-pixel mouth with whiskers, pink cheeks.
+- Display at integer scales only (e.g. 8x or 10x in the lab) with nearest-neighbour scaling so pixels stay crisp.
 
 ## Palette
 | Role | Hex |
 |---|---|
 | Outline | `#2A2238` |
-| Orange (base) | `#E8A857` |
-| Orange shade | `#C9843E` |
-| Orange light | `#F5C882` |
+| Orange | `#E8A856` |
+| Pink (inner ears, cheeks) | `#F29AA8` |
 | Cream | `#FFF0D2` |
-| Cream shade | `#EAD3AE` |
-| Pink (cheeks, inner ear) | `#F29AA8` |
 | Nose | `#D9667A` |
 
-Orange base, cream, pink, and outline come from the reference mockup; shade, light, cream shade and nose are additions.
+## Mood states (to be drawn in B05, copied from the reference sheet)
+Only the face rows change per mood: eyes (rows 5-6), nose (row 7), whiskers/mouth/cheeks (rows 8-9).
 
-## Mood states (to be drawn in B05)
-`draw_face(img, mood)` in the script is the single place that changes per mood.
-
-| Mood | Happiness | Face |
-|---|---|---|
-| Happy | 75-100 | Open smile, sparkle eyes |
-| Normal | 50-74 | Small smile (this master) |
-| Grumpy | 25-49 | Flat mouth, angled brows |
-| Sulking | 0-24 | Downturned mouth, teardrop |
+| Mood | Happiness |
+|---|---|
+| Happy | 75-100 |
+| Normal | 50-74 (this master) |
+| Grumpy | 25-49 |
+| Sulking | 0-24 |
