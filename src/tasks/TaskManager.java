@@ -7,6 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 public class TaskManager {
+    public record SavedTask(String id, String difficulty, String name, String description,
+                            LocalDateTime deadline, String goalId, TaskStatus status,
+                            boolean rewardClaimed, boolean penaltyApplied) {}
+
     private final Map<String, Task> tasks = new LinkedHashMap<String, Task>();
 
     private String validateName(String name) {
@@ -49,12 +53,19 @@ public class TaskManager {
         return createTask(difficulty, name, description, deadline, null);
     }
 
-    /** Used by save/load to restore an existing task instance (keeps its id/state). */
-    public void addExistingTask(Task task) {
-        if (task != null) tasks.put(task.getTaskId(), task);
-    }
-
     public Task getTask(String taskId) { return tasks.get(taskId); }
+
+    public void restoreTask(SavedTask saved) {
+        Task task = switch (saved.difficulty()) {
+            case "easy" -> new EasyTask(saved);
+            case "medium" -> new MediumTask(saved);
+            case "hard" -> new HardTask(saved);
+            default -> throw new IllegalArgumentException("Unknown saved task difficulty.");
+        };
+        if (tasks.putIfAbsent(task.getTaskId(), task) != null) {
+            throw new IllegalArgumentException("Duplicate task ID.");
+        }
+    }
 
     public List<Task> listTasks() { return new ArrayList<Task>(tasks.values()); }
 

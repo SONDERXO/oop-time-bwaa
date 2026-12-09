@@ -1,7 +1,10 @@
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
 import javax.swing.*;
 
 import core.GameManager;
@@ -11,6 +14,8 @@ import core.Scientist;
 import inventory.Inventory;
 import shop.Shop;
 import storage.SaveManager;
+import storage.LoadManager;
+import storage.SettingsManager;
 import tasks.Task;
 import ui.GoalsPanel;
 import ui.HomePanel;
@@ -26,20 +31,16 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override public void run() {
-                final File saveFile = new File("savegame.properties");
-
-                final tasks.TaskManager taskManager = new tasks.TaskManager();
-                final Player player = new Player(0);
-                final Hamster hamster = new Hamster("Bwaa", 100);
-                final Scientist scientist = new Scientist();
-                final Inventory inventory = new Inventory();
+                final Path savePath = Path.of(System.getProperty("user.home"), ".task-or-trouble", "game.json");
+                final LoadManager loader = new LoadManager(savePath, Path.of("savegame.properties"));
                 final Shop shop = new Shop();
                 final ui.HomeVisuals visuals = new ui.HomeVisuals();
-
-                final GameManager gm = new GameManager(taskManager, player, hamster, scientist, inventory, visuals);
-
-                // load save if present
-                try { SaveManager.load(gm, saveFile); } catch (Exception ignored) {}
+                final LoadManager.Result loaded = loader.loadGame(() -> new GameManager(
+                        new tasks.TaskManager(), new Player(), new Hamster("Bwaa", 100),
+                        new Scientist(), new Inventory(), visuals));
+                final GameManager gm = loaded.game();
+                final SettingsManager settings = loaded.settings();
+                final SaveManager saver = new SaveManager(savePath);
 
                 final JFrame frame = new JFrame("Task or Trouble");
                 frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -56,12 +57,33 @@ public class Main {
                 content.setBackground(PixelAssets.SLATE);
 
                 final HomePanel home = new HomePanel(gm);
+                final Runnable save = new Runnable() {
+                    private boolean backupNeeded = loaded.status() == LoadManager.Status.UNREADABLE && Files.exists(savePath);
+                    private boolean errorShown;
+
+                    @Override public void run() {
+                        try {
+                            if (backupNeeded) {
+                                Path backup = Files.createTempFile(savePath.getParent(), "game-unreadable-", ".json");
+                                Files.copy(savePath, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                backupNeeded = false;
+                            }
+                            saver.saveGame(gm, settings);
+                            errorShown = false;
+                        } catch (IOException exception) {
+                            if (!errorShown) {
+                                errorShown = true;
+                                JOptionPane.showMessageDialog(frame, "Could not save progress. " + exception.getMessage(),
+                                        "Save error", JOptionPane.ERROR_MESSAGE);
+                            }
+                        }
+                    }
+                };
                 final Runnable onChange = new Runnable() {
                     @Override public void run() {
                         topBar.refresh();
                         home.refresh();
-                        // auto save
-                        try { SaveManager.save(gm, saveFile); } catch (Exception ignored) {}
+                        if (settings.isAutoSaveEnabled()) save.run();
                     }
                 };
 
@@ -72,7 +94,7 @@ public class Main {
                 final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
                 final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);
                 final InventoryPanel invPanel = new InventoryPanel(gm, shop, onChange);
-                final SettingsPanel settingsPanel = new SettingsPanel();
+                final SettingsPanel settingsPanel = new SettingsPanel(settings, onChange);
 
                 content.add(home, "HOME");
                 content.add(tasksPanel, "TASKS");
@@ -98,12 +120,8 @@ public class Main {
                 frame.add(nav, BorderLayout.SOUTH);
 
                 // periodic expiration check (A05 hook) - also applies failure penalties via GameManager
-                new Timer(15000, e -> {
-                    java.util.List<Task> newlyFailed = gm.getTaskManager().checkExpirations(java.time.LocalDateTime.now());
-                    for (Task t : newlyFailed) {
-                        gm.failTask(t.getTaskId());
-                    }
-                    if (!newlyFailed.isEmpty()) {
+                final Timer expirationTimer = new Timer(15000, e -> {
+                    if (gm.processExpirations(LocalDateTime.now())) {
                         tasksPanel.refresh();
                         goalsPanel.refresh();
                         onChange.run();
@@ -111,27 +129,28 @@ public class Main {
                         // keep time-sensitive UI fresh
                         topBar.refresh();
                     }
-                }).start();
+                });
+                expirationTimer.start();
 
                 frame.addWindowListener(new WindowAdapter() {
                     @Override public void windowClosing(WindowEvent e) {
-                        try { SaveManager.save(gm, saveFile); } catch (Exception ignored) {}
+                        save.run();
+                        expirationTimer.stop();
                         frame.dispose();
-                        System.exit(0);
                     }
                 });
 
                 // seed a tiny bit of starter data if fresh save
-                if (gm.getTaskManager().listTasks().isEmpty() && gm.listGoals().isEmpty() && player.getCoins() == 0) {
+                if (loaded.status() != LoadManager.Status.LOADED) {
                     seedDemoData(gm);
-                    onChange.run();
                 }
 
-                onChange.run();
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
                 frame.setLocationRelativeTo(null);
                 frame.setVisible(true);
+                gm.processExpirations(LocalDateTime.now());
+                onChange.run();
             }
         });
     }

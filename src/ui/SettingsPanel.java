@@ -1,14 +1,13 @@
 package ui;
 
 import java.awt.*;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import javax.swing.*;
+import storage.SettingsManager;
 
 public class SettingsPanel extends JPanel {
-    private final boolean[] musicOn = {true};
-    private final boolean[] sfxOn = {true};
-    private final boolean[] autoSaveOn = {true};
-
-    public SettingsPanel() {
+    public SettingsPanel(SettingsManager settings, Runnable onChange) {
         setLayout(null);
         setBackground(PixelAssets.SLATE);
         setPreferredSize(new Dimension(1280, 552));
@@ -25,20 +24,21 @@ public class SettingsPanel extends JPanel {
         box.add(title);
 
         int y = 70;
-        addToggleRow(box, "MUSIC", musicOn, y); y += 56;
-        addSliderRow(box, "MUSIC VOLUME", 70, y); y += 56;
-        addToggleRow(box, "SOUND EFFECTS", sfxOn, y); y += 56;
-        addSliderRow(box, "EFFECTS VOLUME", 85, y); y += 56;
-        addToggleRow(box, "AUTO-SAVE", autoSaveOn, y); y += 56;
+        addToggleRow(box, "MUSIC", settings.isMusicEnabled(), settings::setMusicEnabled, onChange, y); y += 56;
+        addSliderRow(box, "MUSIC VOLUME", settings.getMusicVolume(), settings::setMusicVolume, onChange, y); y += 56;
+        addToggleRow(box, "SOUND EFFECTS", settings.isSoundEffectsEnabled(), settings::setSoundEffectsEnabled, onChange, y); y += 56;
+        addSliderRow(box, "EFFECTS VOLUME", settings.getEffectsVolume(), settings::setEffectsVolume, onChange, y); y += 56;
+        addToggleRow(box, "AUTO-SAVE", settings.isAutoSaveEnabled(), settings::setAutoSaveEnabled, onChange, y); y += 56;
 
-        JLabel note = new JLabel("<html>Progress, coins, and items are saved automatically and restored when you reopen the game.</html>");
+        JLabel note = new JLabel("<html>Progress and settings are saved when you close the game. Auto-save also saves during play.</html>");
         note.setFont(PixelAssets.FONT_9);
         note.setForeground(PixelAssets.MIST);
         note.setBounds(28, y + 10, 640, 40);
         box.add(note);
     }
 
-    private void addToggleRow(JPanel box, String label, final boolean[] state, int y) {
+    private void addToggleRow(JPanel box, String label, boolean selected, Consumer<Boolean> update,
+                              Runnable onChange, int y) {
         JPanel row = new JPanel(null);
         row.setOpaque(false);
         row.setBounds(28, y, 656, 56);
@@ -48,21 +48,29 @@ public class SettingsPanel extends JPanel {
         l.setFont(PixelAssets.FONT_11); l.setForeground(PixelAssets.CLOUD);
         l.setBounds(0, 18, 300, 16); row.add(l);
 
-        final JLabel onOff = new JLabel(state[0] ? "ON" : "OFF");
+        final JLabel onOff = new JLabel(selected ? "ON" : "OFF");
         onOff.setFont(PixelAssets.FONT_10);
-        onOff.setForeground(state[0] ? PixelAssets.LIME : PixelAssets.MIST);
+        onOff.setForeground(selected ? PixelAssets.LIME : PixelAssets.MIST);
         onOff.setBounds(520, 20, 40, 14);
         row.add(onOff);
 
         final JToggleButton sw = new JToggleButton();
-        sw.setSelected(state[0]);
+        sw.setSelected(selected);
+        sw.getAccessibleContext().setAccessibleName(label);
         sw.setBounds(580, 12, 72, 32);
         sw.setFocusPainted(false);
         sw.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 3));
         sw.setOpaque(true);
         sw.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         styleSwitch(sw);
-        sw.addActionListener(e -> { state[0] = sw.isSelected(); styleSwitch(sw); onOff.setText(state[0]?"ON":"OFF"); onOff.setForeground(state[0]?PixelAssets.LIME:PixelAssets.MIST); });
+        sw.addActionListener(e -> {
+            boolean enabled = sw.isSelected();
+            update.accept(enabled);
+            styleSwitch(sw);
+            onOff.setText(enabled ? "ON" : "OFF");
+            onOff.setForeground(enabled ? PixelAssets.LIME : PixelAssets.MIST);
+            onChange.run();
+        });
         row.add(sw);
         box.add(row);
     }
@@ -84,7 +92,7 @@ public class SettingsPanel extends JPanel {
         sw.revalidate(); sw.repaint();
     }
 
-    private void addSliderRow(JPanel box, String label, int value, int y) {
+    private void addSliderRow(JPanel box, String label, int value, IntConsumer update, Runnable onChange, int y) {
         JPanel row = new JPanel(null);
         row.setOpaque(false);
         row.setBounds(28, y, 656, 56);
@@ -99,14 +107,19 @@ public class SettingsPanel extends JPanel {
         val.setBounds(600, 20, 52, 14); row.add(val);
 
         final JSlider slider = new JSlider(0, 100, value);
+        slider.getAccessibleContext().setAccessibleName(label);
         slider.setBounds(340, 16, 240, 24);
         slider.setBackground(PixelAssets.NAVY);
         slider.setForeground(PixelAssets.LIME);
         slider.setOpaque(false);
-        slider.addChangeListener(e -> val.setText(slider.getValue() + "%"));
+        slider.addChangeListener(e -> {
+            int volume = slider.getValue();
+            val.setText(volume + "%");
+            update.accept(volume);
+            if (!slider.getValueIsAdjusting()) onChange.run();
+        });
         row.add(slider);
         box.add(row);
     }
 
-    public boolean isAutoSaveOn() { return autoSaveOn[0]; }
 }

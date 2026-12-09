@@ -1,5 +1,8 @@
 package inventory;
 
+import core.ActionResult;
+import core.PetApi;
+
 public class ProtectiveItem extends Item {
     public enum ProtectionKind { HALF_NEXT, BLOCK_NEXT }
 
@@ -11,6 +14,13 @@ public class ProtectiveItem extends Item {
     }
 
     public ProtectionKind getKind() { return kind; }
+
+    @Override public ActionResult apply(Inventory inventory, PetApi pet) {
+        if (!inventory.owns(getId())) return ActionResult.fail("You don't own this item.");
+        if (inventory.getActiveProtectionId() != null) return ActionResult.fail("Protection is already armed.");
+        inventory.activateProtection(getId());
+        return new ActionResult(true, getName() + " armed for the next penalty.", 0, 0, false);
+    }
 
     /** Returns mitigation multiplier for next penalty (1.0 none, 0.5 half, 0 block) and is consumed by inventory logic. */
     public double mitigationMultiplier() {

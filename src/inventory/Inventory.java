@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import core.InventoryApi;
+import shop.Shop;
 
 public class Inventory implements InventoryApi {
     private final Map<String, Integer> ownedCounts = new LinkedHashMap<String, Integer>();
@@ -13,18 +14,27 @@ public class Inventory implements InventoryApi {
     private String equippedHat = null;
     private String equippedGlasses = null;
     private String equippedDecor = null;
+    private String equippedBackground = null;
 
     public void addItem(String itemId) { addItem(itemId, 1); }
     public void addItem(String itemId, int count) {
         if (itemId == null || count <= 0) return;
-        ownedCounts.put(itemId, getCount(itemId) + count);
+        ownedCounts.put(itemId, Math.addExact(getCount(itemId), count));
     }
 
     public boolean removeOne(String itemId) {
         int c = getCount(itemId);
         if (c <= 0) return false;
-        if (c == 1) ownedCounts.remove(itemId); else ownedCounts.put(itemId, c - 1);
-        if (itemId != null && itemId.equals(activeProtectionId) && getCount(itemId) <= 0) activeProtectionId = null;
+        if (c == 1) {
+            ownedCounts.remove(itemId);
+            if (itemId.equals(activeProtectionId)) activeProtectionId = null;
+            if (itemId.equals(equippedHat)) equippedHat = null;
+            if (itemId.equals(equippedGlasses)) equippedGlasses = null;
+            if (itemId.equals(equippedDecor)) equippedDecor = null;
+            if (itemId.equals(equippedBackground)) equippedBackground = null;
+        } else {
+            ownedCounts.put(itemId, c - 1);
+        }
         return true;
     }
 
@@ -42,6 +52,7 @@ public class Inventory implements InventoryApi {
 
     public String activateProtection(String itemId) {
         if (!owns(itemId)) return "You don't own this item.";
+        if (!(Shop.findItem(itemId) instanceof ProtectiveItem)) return "This item does not provide protection.";
         activeProtectionId = itemId;
         return "Protection armed.";
     }
@@ -55,15 +66,14 @@ public class Inventory implements InventoryApi {
         // consume one
         activeProtectionId = null;
         removeOne(id);
-        if ("helmet".equals(id)) return 0.5;
-        if ("distraction".equals(id)) return 0.0;
-        return 1.0;
+        return Shop.findItem(id) instanceof ProtectiveItem item ? item.mitigationMultiplier() : 1.0;
     }
 
     // cosmetics / decor
     public String getEquippedHat() { return equippedHat; }
     public String getEquippedGlasses() { return equippedGlasses; }
     public String getEquippedDecor() { return equippedDecor; }
+    public String getEquippedBackground() { return equippedBackground; }
 
     public void equip(CosmeticItem item) {
         if (item == null || !owns(item.getId())) return;
@@ -71,7 +81,14 @@ public class Inventory implements InventoryApi {
             case HAT: equippedHat = item.getId(); break;
             case GLASSES: equippedGlasses = item.getId(); break;
             case DECOR: equippedDecor = item.getId(); break;
+            case BACKGROUND: equippedBackground = item.getId(); break;
         }
+    }
+
+    public boolean equipItem(String itemId) {
+        if (!(Shop.findItem(itemId) instanceof CosmeticItem item) || !owns(itemId)) return false;
+        equip(item);
+        return true;
     }
 
     public void unequip(CosmeticItem.Slot slot) {
@@ -80,12 +97,14 @@ public class Inventory implements InventoryApi {
             case HAT: equippedHat = null; break;
             case GLASSES: equippedGlasses = null; break;
             case DECOR: equippedDecor = null; break;
+            case BACKGROUND: equippedBackground = null; break;
         }
     }
 
     public boolean isEquipped(String itemId) {
         if (itemId == null) return false;
-        return itemId.equals(equippedHat) || itemId.equals(equippedGlasses) || itemId.equals(equippedDecor);
+        return itemId.equals(equippedHat) || itemId.equals(equippedGlasses)
+                || itemId.equals(equippedDecor) || itemId.equals(equippedBackground);
     }
 
     // for save/load

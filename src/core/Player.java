@@ -11,13 +11,15 @@ public class Player implements PlayerApi {
 
     @Override
     public void addCoins(int amount) {
-        if (amount > 0) coins += amount;
+        if (amount > 0) coins = (int) Math.min(Integer.MAX_VALUE, (long) coins + amount);
     }
 
-    public boolean spendCoins(int amount) {
-        if (amount < 0) return false;
+    public boolean deductCoins(int amount) {
+        if (amount <= 0) return false;
         if (coins < amount) return false;
         coins -= amount;
         return true;
     }
+
+    public boolean spendCoins(int amount) { return deductCoins(amount); }
 }

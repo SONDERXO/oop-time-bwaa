@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 import goals.Goal;
+import inventory.Inventory;
+import inventory.Item;
+import shop.Shop;
 import tasks.Task;
 import tasks.TaskManager;
 import tasks.TaskStatus;
@@ -42,6 +45,25 @@ public class GameManager {
     public ScientistApi getScientist() { return scientist; }
     public InventoryApi getInventory() { return inventory; }
 
+    public ActionResult useItem(String itemId) {
+        Item item = Shop.findItem(itemId);
+        if (item == null) return ActionResult.fail("Item not found.");
+        if (!(inventory instanceof Inventory owned)) return ActionResult.fail("Inventory not available.");
+        return item.apply(owned, pet);
+    }
+
+    public boolean processExpirations(LocalDateTime now) {
+        taskManager.checkExpirations(now);
+        boolean changed = false;
+        for (Task task : taskManager.listTasks()) {
+            if (task.isFailed() && !task.isPenaltyApplied()) {
+                failTask(task.getTaskId(), now);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }
     public Goal getGoal(String goalId) { return goals.get(goalId); }
     public List<Goal> listGoals() { return new ArrayList<Goal>(goals.values()); }
@@ -56,7 +78,6 @@ public class GameManager {
         if (task == null) return ActionResult.fail("Task not found.");
 
         taskManager.checkExpirations(now);
-
         if (task.getStatus() == TaskStatus.COMPLETED) return ActionResult.fail("Task already completed.");
         if (task.getStatus() == TaskStatus.FAILED || task.isExpired(now)) return ActionResult.fail("Task is expired/failed and cannot award completion.");
         if (!task.markCompleted(now)) return ActionResult.fail("Task could not be completed.");
@@ -110,22 +131,15 @@ public class GameManager {
             }
         }
 
-        int happinessDelta = 0;
-        boolean triggered = false;
-        if (task.applyPenalty()) {
-            triggered = true;
-            int penalty = task.happinessPenalty();
-            double mitigation = 1.0;
-            try { mitigation = inventory.mitigationForNextPenalty(); } catch (Exception ignored) { mitigation = 1.0; }
-            int applied = (int) Math.round(penalty * mitigation);
-            pet.applyPenalty(applied);
-            happinessDelta = -applied;
+        if (!task.applyPenalty()) return new ActionResult(true, "Task already failed; no repeated penalty.", 0, 0, false);
+        double mitigation = inventory.mitigationForNextPenalty();
+        if (mitigation == 0) {
+            return new ActionResult(true, "Scientist Distraction blocked the penalty and consequence.", 0, 0, false);
         }
-
+        int previousHappiness = pet.getHappiness();
+        pet.applyPenalty((int) Math.round(task.happinessPenalty() * mitigation));
         scientist.onTaskFailed(task);
-        if (triggered) visualSystem.playConsequence(task.getDifficulty());
-
-        String msg = triggered ? "Task failed." : "Task already failed; no repeated penalty.";
-        return new ActionResult(true, msg, 0, happinessDelta, triggered);
+        visualSystem.playConsequence(task.getDifficulty());
+        return new ActionResult(true, "Task failed.", 0, pet.getHappiness() - previousHappiness, true);
     }
 }

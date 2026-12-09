@@ -11,6 +11,7 @@ import core.ActionResult;
 import core.GameManager;
 import core.Scientist;
 import inventory.Inventory;
+import shop.Shop;
 import pet.Consequence;
 import pet.Interaction;
 import pet.MoodState;
@@ -162,11 +163,9 @@ public class HomePanel extends JPanel {
         });
         effectTimer.setRepeats(false);
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
-        cooldownTimer.start();
         rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
         rewardTimer.setRepeats(false);
         animTimer = new javax.swing.Timer(60, e -> advanceAnimation(System.currentTimeMillis()));
-        animTimer.start();
 
         refresh();
     }
@@ -205,15 +204,11 @@ public class HomePanel extends JPanel {
         glassesLabel.setIcon(null);
         decorLabel.setIcon(null);
         if (inv != null) {
-            if (inv.getEquippedDecor() != null) {
-                String d = inv.getEquippedDecor();
-                setIcon(decorLabel, "assets/items/" + ("pet_bed".equals(d) ? "pet_bed.png" : "rubber_duck.png"), 10);
-            }
-            String hat = inv.getEquippedHat();
-            hatShown = "top_hat".equals(hat);
-            if (hatShown) setIcon(hatLabel, "assets/items/top_hat.png", 10);
-            glassesShown = "sunglasses".equals(hat) || inv.getEquippedGlasses() != null;
-            if (glassesShown) setIcon(glassesLabel, "assets/items/sunglasses.png", 12);
+            setEquipmentIcon(decorLabel, inv.getEquippedDecor(), 80);
+            hatShown = inv.getEquippedHat() != null;
+            setEquipmentIcon(hatLabel, inv.getEquippedHat(), 80);
+            glassesShown = inv.getEquippedGlasses() != null;
+            setEquipmentIcon(glassesLabel, inv.getEquippedGlasses(), 96);
         } else {
             hatShown = false;
             glassesShown = false;
@@ -281,7 +276,8 @@ public class HomePanel extends JPanel {
         hamsterLabel.setIcon(iconFor(path, HAMSTER_SCALE));
         hamsterLabel.setBounds(HAM_X + dx, HAM_Y + dy, spriteW, spriteH);
         hatLabel.setVisible(hatShown);
-        hatLabel.setBounds(HAM_X + 58 + dx, HAM_Y - 8 + dy, 80, 80);
+        boolean bowTie = gm.getInventory() instanceof Inventory inventory && "bow-tie".equals(inventory.getEquippedHat());
+        hatLabel.setBounds(HAM_X + 58 + dx, HAM_Y + (bowTie ? 142 : -8) + dy, 80, 80);
         glassesLabel.setVisible(glassesShown);
         glassesLabel.setBounds(HAM_X + 44 + dx, HAM_Y + 30 + dy, 96, 96);
         int pad = EFFECT_PAD * HAMSTER_SCALE;
@@ -337,6 +333,25 @@ public class HomePanel extends JPanel {
 
     private void setIcon(JLabel label, String path, int scale) {
         label.setIcon(iconFor(path, scale));
+    }
+
+    @Override public void addNotify() {
+        super.addNotify();
+        cooldownTimer.start();
+        animTimer.start();
+    }
+
+    @Override public void removeNotify() {
+        cooldownTimer.stop();
+        animTimer.stop();
+        effectTimer.stop();
+        rewardTimer.stop();
+        super.removeNotify();
+    }
+
+    private void setEquipmentIcon(JLabel label, String id, int size) {
+        BufferedImage image = PixelAssets.image(PixelAssets.itemPath(Shop.findItem(id)));
+        if (image != null) label.setIcon(new ImageIcon(PixelAssets.scaleNearest(image, size, size)));
     }
 
     /** Nearest-neighbour scaled icon, cached so animation frames are cheap. */

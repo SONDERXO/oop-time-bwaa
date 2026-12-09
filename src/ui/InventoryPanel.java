@@ -9,13 +9,10 @@ import javax.swing.*;
 import core.ActionResult;
 import core.GameManager;
 import pet.Pet;
-import core.Player;
 import inventory.CosmeticItem;
-import inventory.FoodItem;
 import inventory.Inventory;
 import inventory.Item;
 import inventory.ItemType;
-import inventory.ProtectiveItem;
 import shop.Shop;
 
 public class InventoryPanel extends JPanel {
@@ -81,10 +78,9 @@ public class InventoryPanel extends JPanel {
         grid.removeAll();
         Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
         List<Item> items = new ArrayList<Item>();
-        for (Item it : shop.listItems()) {
-            if (inv != null && inv.owns(it.getId())) {
-                if ("all".equals(filter) || it.getType().name().toLowerCase().equals(filter)) items.add(it);
-            }
+        for (String id : inv == null ? List.<String>of() : inv.getOwnedItemIds()) {
+            Item it = shop.getItem(id);
+            if (it != null && ("all".equals(filter) || it.getType().name().toLowerCase().equals(filter))) items.add(it);
         }
         for (final Item it : items) grid.add(card(it, inv));
         if (items.isEmpty()) {
@@ -122,7 +118,8 @@ public class InventoryPanel extends JPanel {
         name.setFont(PixelAssets.FONT_10); name.setForeground(PixelAssets.CLOUD);
         name.setBounds(10, 100, 216, 16); c.add(name);
 
-        String status = equipped ? "EQUIPPED" : ("OWNED x" + (inv == null ? 0 : inv.getCount(it.getId())));
+        String status = equipped ? "EQUIPPED" : ("OWNED x" + inv.getCount(it.getId()));
+        if (it.getId().equals(inv.getActiveProtectionId())) status += " | ARMED";
         JLabel own = new JLabel(status, SwingConstants.CENTER);
         own.setFont(PixelAssets.FONT_8); own.setForeground(PixelAssets.MIST);
         own.setBounds(10, 122, 216, 14); c.add(own);
@@ -148,28 +145,12 @@ public class InventoryPanel extends JPanel {
     }
 
     private void doAction(Item it) {
-        Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
-        Pet pet = (gm.getPet() instanceof Pet) ? (Pet) gm.getPet() : null;
-        if (inv == null) return;
-
-        if (it instanceof FoodItem) {
-            if (!inv.owns(it.getId())) return;
-            inv.removeOne(it.getId());
-            if (pet != null) pet.restoreHappiness(((FoodItem) it).getHappinessRestore());
-            JOptionPane.showMessageDialog(this, "Used " + it.getName() + "! +" + ((FoodItem)it).getHappinessRestore() + " happiness.");
-        } else if (it instanceof ProtectiveItem) {
-            String msg = inv.activateProtection(it.getId());
-            JOptionPane.showMessageDialog(this, msg + " (" + it.getName() + " will apply on next penalty.)");
-        } else if (it instanceof CosmeticItem) {
-            CosmeticItem c = (CosmeticItem) it;
-            if (inv.isEquipped(it.getId())) {
-                inv.unequip(c.getSlot());
-            } else {
-                inv.equip(c);
-            }
-        }
-        if (onChange != null) onChange.run();
+        ActionResult result = gm.useItem(it.getId());
+        if (result.success && onChange != null) onChange.run();
         refresh();
+        if (!result.success || it.getType() != ItemType.COSMETIC) {
+            JOptionPane.showMessageDialog(this, result.message);
+        }
     }
 
     private void refreshEquipped() {
@@ -193,22 +174,23 @@ public class InventoryPanel extends JPanel {
         // overlay hat/glasses on preview
         if (inv != null && inv.getEquippedHat() != null) {
             JLabel hat = new JLabel();
-            BufferedImage img = PixelAssets.image("assets/items/" + ("top_hat".equals(inv.getEquippedHat()) ? "top_hat.png" : "sunglasses.png"));
-            boolean topHat = "top_hat".equals(inv.getEquippedHat());
-            int size = topHat ? 80 : 96; // sprite is 14x15 at 14x; hat sits on the head, glasses over the eyes
-            if (img != null) { hat.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, size, size))); hat.setBounds(topHat ? 156 : 142, topHat ? 49 : 87, size, size); equippedPanel.add(hat); equippedPanel.setComponentZOrder(hat, 1); }
+            BufferedImage img = PixelAssets.image(PixelAssets.itemPath(shop.getItem(inv.getEquippedHat())));
+            int y = "bow-tie".equals(inv.getEquippedHat()) ? 199 : 49;
+            if (img != null) { hat.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 80, 80))); hat.setBounds(156, y, 80, 80); equippedPanel.add(hat); equippedPanel.setComponentZOrder(hat, 1); }
         }
         if (inv != null && inv.getEquippedGlasses() != null) {
             JLabel gl = new JLabel();
-            BufferedImage img = PixelAssets.image("assets/items/sunglasses.png");
+            BufferedImage img = PixelAssets.image(PixelAssets.itemPath(shop.getItem(inv.getEquippedGlasses())));
             if (img != null) { gl.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 96, 96))); gl.setBounds(142, 87, 96, 96); equippedPanel.add(gl); equippedPanel.setComponentZOrder(gl, 1); }
         }
 
         // slots
         int slotY = 320;
-        addSlot("HAT", inv == null ? null : inv.getEquippedHat(), 60, slotY);
-        addSlot("GLASSES", inv == null ? null : inv.getEquippedGlasses(), 160, slotY);
-        addSlot("DECOR", inv == null ? null : inv.getEquippedDecor(), 260, slotY);
+        boolean hasBackground = inv != null && inv.getEquippedBackground() != null;
+        addSlot("HAT", inv == null ? null : inv.getEquippedHat(), hasBackground ? 22 : 60, slotY);
+        addSlot("GLASSES", inv == null ? null : inv.getEquippedGlasses(), hasBackground ? 114 : 160, slotY);
+        addSlot("DECOR", inv == null ? null : inv.getEquippedDecor(), hasBackground ? 206 : 260, slotY);
+        if (hasBackground) addSlot("BACKGROUND", inv.getEquippedBackground(), 298, slotY);
 
         equippedPanel.revalidate(); equippedPanel.repaint();
     }

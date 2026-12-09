@@ -2,7 +2,11 @@ package ui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import inventory.Item;
 import java.util.HashMap;
 import java.util.Map;
 import javax.imageio.ImageIO;
@@ -41,10 +45,9 @@ public final class PixelAssets {
             "assets/fonts/PressStart2P-Regular.ttf"
         };
         for (int i = 0; i < candidates.length; i++) {
-            try {
-                File f = new File(candidates[i]);
-                if (f.exists()) {
-                    Font base = Font.createFont(Font.TRUETYPE_FONT, f);
+            try (InputStream input = openAsset(candidates[i])) {
+                if (input != null) {
+                    Font base = Font.createFont(Font.TRUETYPE_FONT, input);
                     return base.deriveFont(size);
                 }
             } catch (Exception ignored) {}
@@ -54,17 +57,28 @@ public final class PixelAssets {
     }
 
     public static BufferedImage image(String path) {
+        if (path == null) return null;
         BufferedImage cached = CACHE.get(path);
         if (cached != null) return cached;
-        try {
-            File f = new File(path);
-            if (!f.exists()) return null;
-            BufferedImage img = ImageIO.read(f);
-            CACHE.put(path, img);
+        try (InputStream input = openAsset(path)) {
+            if (input == null) return null;
+            BufferedImage img = ImageIO.read(input);
+            if (img != null) CACHE.put(path, img);
             return img;
-        } catch (Exception e) {
+        } catch (IOException e) {
             return null;
         }
+    }
+
+    private static InputStream openAsset(String path) throws IOException {
+        InputStream bundled = PixelAssets.class.getResourceAsStream("/" + path);
+        if (bundled != null) return bundled;
+        Path file = Path.of(path);
+        return Files.isRegularFile(file) ? Files.newInputStream(file) : null;
+    }
+
+    static String itemPath(Item item) {
+        return item == null ? null : "assets/items/" + item.getIconName() + ".png";
     }
 
     public static ImageIcon icon(String path, int scale) {

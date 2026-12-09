@@ -1,0 +1,143 @@
+import core.GameManager;
+import core.Player;
+import core.Scientist;
+import core.VisualSystemApi;
+import goals.Goal;
+import inventory.Inventory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import pet.Hamster;
+import shop.Shop;
+import storage.LoadManager;
+import storage.SaveManager;
+import storage.SettingsManager;
+import tasks.Task;
+import tasks.TaskManager;
+import ui.PixelAssets;
+
+public class Member3IntegrationTests {
+    public static void main(String[] args) throws Exception {
+        Path dir = Files.createTempDirectory("member3-integration-");
+        try {
+            run(dir);
+        } finally {
+            Files.deleteIfExists(dir.resolve("game.json"));
+            Files.deleteIfExists(dir.resolve("savegame.properties"));
+            Files.delete(dir);
+        }
+        System.out.println("Member 3 integration tests passed.");
+    }
+
+    private static void run(Path dir) throws Exception {
+        Path save = dir.resolve("game.json");
+        Path legacy = dir.resolve("savegame.properties");
+        LoadManager loader = new LoadManager(save, legacy);
+        RecordingVisuals visuals = new RecordingVisuals();
+        GameManager game = newGame(visuals);
+        Player player = (Player) game.getPlayer();
+        Inventory inventory = (Inventory) game.getInventory();
+        Shop shop = new Shop();
+        check(shop.listItems().size() == 12, "12 shop catalog items");
+        shop.listItems().forEach(item -> check(PixelAssets.image("assets/items/" + item.getIconName() + ".png") != null,
+                "icon for " + item.getId()));
+        check(loader.loadGame(() -> newGame(visuals)).status() == LoadManager.Status.MISSING, "missing save");
+        check(!shop.purchaseItem("snack", player, inventory).success && inventory.getCount("snack") == 0, "unaffordable buy");
+        player.addCoins(Integer.MAX_VALUE);
+        player.addCoins(10);
+        check(player.getCoins() == Integer.MAX_VALUE && !player.deductCoins(0), "coin bounds and validation");
+        player.setCoins(500);
+        for (String id : new String[] {"snack", "favorite_food", "helmet", "distraction", "top_hat", "star-crown"}) {
+            check(shop.purchaseItem(id, player, inventory).success, "buy " + id);
+        }
+        check(!shop.purchaseItem("top_hat", player, inventory).success, "duplicate cosmetic rejected");
+        check(game.useItem("snack").happinessDelta == 15 && !inventory.owns("snack"), "snack affects real hamster");
+        check(game.useItem("favorite_food").happinessDelta == 35 && !inventory.owns("favorite_food"), "favorite food consumed");
+        game.useItem("top_hat");
+        game.useItem("star-crown");
+        check(!inventory.isEquipped("top_hat") && inventory.isEquipped("star-crown"), "one item per slot");
+        game.useItem("star-crown");
+        check(inventory.getEquippedHat() == null && inventory.owns("star-crown"), "removal keeps ownership");
+        game.useItem("top_hat");
+
+        LocalDateTime now = LocalDateTime.of(2026, 12, 9, 12, 0);
+        Goal goal = new Goal("Course", "OOP");
+        game.addGoal(goal);
+        Task done = game.getTaskManager().createTask("easy", "Read notes", "Chapter 1", now.plusHours(1), goal.getGoalId());
+        goal.addTask(done.getTaskId());
+        check(game.completeTask(done.getTaskId(), now).coinsDelta == 60, "task and goal rewards");
+        Task failed = game.getTaskManager().createTask("medium", "Quiz", "", now.minusMinutes(1));
+        game.useItem("distraction");
+        check(game.processExpirations(now) && failed.isPenaltyApplied() && visuals.consequences == 0
+                && !inventory.owns("distraction"), "distraction prevents consequence and penalty");
+        game.useItem("helmet");
+        SettingsManager settings = new SettingsManager();
+        settings.setMusicEnabled(false);
+        settings.setSoundEffectsEnabled(false);
+        settings.setMusicVolume(24);
+        settings.setEffectsVolume(42);
+        settings.setAutoSaveEnabled(false);
+        new SaveManager(save).saveGame(game, settings);
+        LoadManager.Result loaded = loader.loadGame(() -> newGame(visuals));
+        GameManager reopened = loaded.game();
+        Inventory restored = (Inventory) reopened.getInventory();
+        check(loaded.status() == LoadManager.Status.LOADED && reopened.getPet() instanceof Hamster, "load real game");
+        check(reopened.getPet().getHappiness() == game.getPet().getHappiness()
+                && ((Player) reopened.getPlayer()).getCoins() == player.getCoins(), "happiness and coins restored");
+        check(reopened.getGoal(goal.getGoalId()).isBonusClaimed()
+                && reopened.getTaskManager().getTask(done.getTaskId()).isRewardClaimed()
+                && reopened.getTaskManager().getTask(failed.getTaskId()).isPenaltyApplied()
+                && !reopened.completeTask(done.getTaskId(), now).success, "goal and task state restored");
+        check(restored.owns("star-crown") && restored.isEquipped("top_hat")
+                && "helmet".equals(restored.getActiveProtectionId()), "inventory, equipment and protection restored");
+        check(!loaded.settings().isMusicEnabled() && !loaded.settings().isSoundEffectsEnabled()
+                && !loaded.settings().isAutoSaveEnabled() && loaded.settings().getMusicVolume() == 24
+                && loaded.settings().getEffectsVolume() == 42, "settings restored");
+        Task next = reopened.getTaskManager().createTask("medium", "Review", "", now.minusMinutes(1));
+        check(reopened.failTask(next.getTaskId(), now).happinessDelta == -5 && visuals.consequences == 1
+                && !restored.owns("helmet"), "helmet halves the next penalty after reopening");
+
+        Files.writeString(save, "{broken");
+        check(loader.loadGame(() -> newGame(visuals)).status() == LoadManager.Status.UNREADABLE, "corrupt save rejected");
+        Files.writeString(save, """
+                {"version":1,"coins":30,"happiness":44,"tasks":[],"goals":[],
+                 "inventory":[{"id":"favorite-food","quantity":2},{"id":"greenhouse-lab","quantity":1}],
+                 "equipped":{"BACKGROUND":"greenhouse-lab"},"activeProtection":"protective-helmet",
+                 "settings":{"music":false,"soundEffects":true}}
+                """);
+        loaded = loader.loadGame(() -> newGame(visuals));
+        restored = (Inventory) loaded.game().getInventory();
+        check(loaded.status() == LoadManager.Status.LOADED && restored.getCount("favorite_food") == 2
+                && "helmet".equals(restored.getActiveProtectionId()) && restored.getCount("helmet") == 1
+                && restored.isEquipped("greenhouse-lab"), "version 1 equipment and protection migrated");
+        Files.delete(save);
+        Files.writeString(legacy, """
+                coins=29
+                happiness=47
+                task.count=0
+                goal.count=0
+                owned=helmet=1;top_hat=1
+                activeProtectionId=helmet
+                equippedHat=top_hat
+                """);
+        loaded = loader.loadGame(() -> newGame(visuals));
+        restored = (Inventory) loaded.game().getInventory();
+        check(loaded.status() == LoadManager.Status.LOADED && loaded.game().getPet().getHappiness() == 47
+                && restored.isEquipped("top_hat") && restored.getCount("helmet") == 1, "properties save migrated");
+    }
+
+    private static GameManager newGame(VisualSystemApi visuals) {
+        return new GameManager(new TaskManager(), new Player(), new Hamster("Bwaa", 20),
+                new Scientist(), new Inventory(), visuals);
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private static final class RecordingVisuals implements VisualSystemApi {
+        int consequences;
+        @Override public void playConsequence(String difficulty) { consequences++; }
+        @Override public void playRewardAnimation(Task task) {}
+    }
+}

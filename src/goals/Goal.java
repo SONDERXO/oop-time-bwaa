@@ -8,17 +8,23 @@ import tasks.Task;
 import tasks.TaskStatus;
 
 public class Goal {
-    private String goalId;
+    private final String goalId;
     private String name;
     private String description;
     private final List<String> taskIds = new ArrayList<String>();
     private boolean bonusClaimed;
 
     public Goal(String name, String description) {
-        this.goalId = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString(), name, description, List.of(), false);
+    }
+
+    public Goal(String goalId, String name, String description, List<String> taskIds, boolean bonusClaimed) {
+        if (goalId == null || goalId.isBlank()) throw new IllegalArgumentException("Goal ID is required.");
+        this.goalId = goalId;
         setName(name);
         setDescription(description);
-        this.bonusClaimed = false;
+        taskIds.forEach(this::addTask);
+        this.bonusClaimed = bonusClaimed;
     }
 
     public String getGoalId() { return goalId; }
@@ -61,4 +67,3 @@ public class Goal {
         return true;
     }
 }
-

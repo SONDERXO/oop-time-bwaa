@@ -1,5 +1,8 @@
 package inventory;
 
+import core.ActionResult;
+import core.PetApi;
+
 public abstract class Item {
     private final String id;
     private final String name;
@@ -23,4 +26,5 @@ public abstract class Item {
     public int getPrice() { return price; }
     public ItemType getType() { return type; }
     public String getIconName() { return iconName; }
+    public abstract ActionResult apply(Inventory inventory, PetApi pet);
 }
