@@ -141,7 +141,9 @@ public class Member3Tests {
             save.saveGame(game, settings);
             save.saveGame(game, settings);
 
-            LoadManager.Result result = load.loadGame();
+            TestPet customPet = new TestPet();
+            LoadManager.Result result = load.loadGame(
+                    () -> new GameManager(new Player(), customPet, new PlaceholderScientist(), new PlaceholderVisualSystem()));
             equal(LoadManager.Status.LOADED, result.status(), "reopen from saved file");
             GameManager restored = result.game();
             Inventory inventory = (Inventory) restored.getInventory();
@@ -162,6 +164,9 @@ public class Member3Tests {
             check(restored.getTaskManager().getTask(missed.getTaskId()).isPenaltyApplied(), "penalty flag");
             check(!restored.processExpiredTasks(NOW), "saved penalty does not repeat or consume protection");
             check(result.settings().isMusicEnabled() && !result.settings().isSoundEffectsEnabled(), "independent audio settings");
+            check(restored.getPet() == customPet, "loaded game retains the supplied pet implementation");
+            equal(15, restored.useItem("snack").happinessDelta, "consumable reaches the supplied pet after loading");
+            equal(92, customPet.getHappiness(), "consumable updates the same pet object");
 
             Files.writeString(path, "{\"version\":1,\"coins\":");
             LoadManager.Result corrupted = load.loadGame();
@@ -197,6 +202,14 @@ public class Member3Tests {
     }
 
     private static void buy(Shop shop, String id) { check(shop.purchaseItem(id).success, "buy " + id); }
+
+    private static final class TestPet implements PetApi {
+        private int happiness = 50;
+
+        @Override public int getHappiness() { return happiness; }
+        @Override public void restoreHappiness(int amount) { happiness = Math.min(100, happiness + amount); }
+        @Override public void applyPenalty(int amount) { happiness = Math.max(0, happiness - amount); }
+    }
 
     private static void illegal(Runnable operation) {
         try {

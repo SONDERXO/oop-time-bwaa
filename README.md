@@ -29,7 +29,17 @@ javac -d out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.Fu
 java -cp out Main
 ```
 
-Run from the repository root so the app can find the shop icons. Progress saves on normal window close and loads on startup from `~/.task-or-trouble/game.json`. If a save is unreadable, the app starts a fresh game and backs up the original before saving.
+Run the source build from the repository root so it can find the shop icons. Progress saves on normal window close and loads on startup from `~/.task-or-trouble/game.json`. If a save is unreadable, the app starts a fresh game and backs up the original before saving.
+
+## Package for Windows
+
+With a Windows JDK 17 or later on your PATH, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package-windows.ps1
+```
+
+Open `TaskOrTrouble.exe` inside the printed release folder. Keep the whole application folder together when copying it to another machine. It includes its Java runtime, game assets, and asset credits.
 
 ## Run tests
 ```powershell
@@ -37,7 +47,10 @@ javac -d out -cp out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object
 javac -d out -cp out (Get-ChildItem tests -Filter *.java | ForEach-Object { $_.FullName })
 java -cp out TaskSystemTests
 java -Djava.awt.headless=true -cp out Member3Tests
+java -cp out SwingPersistenceTests
 ```
+
+`SwingPersistenceTests` opens and closes the application twice using a temporary save directory. Run it on a desktop with a display.
 
 ## Member 3 integration
 

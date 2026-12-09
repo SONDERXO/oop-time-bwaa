@@ -5,6 +5,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.net.URL;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,8 +22,13 @@ final class ItemIcons {
     }
 
     private static ImageIcon load(String id) {
+        String resource = "assets/items/" + id + ".png";
         try {
-            BufferedImage source = ImageIO.read(Path.of("assets", "items", id + ".png").toFile());
+            URL bundledIcon = ItemIcons.class.getResource("/" + resource);
+            BufferedImage source = bundledIcon == null
+                    ? ImageIO.read(Path.of(resource).toFile())
+                    : ImageIO.read(bundledIcon);
+            if (source == null) return null;
             BufferedImage scaled = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics = scaled.createGraphics();
             try {
