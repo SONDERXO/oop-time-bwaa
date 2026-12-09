@@ -134,7 +134,7 @@ public class Main {
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
                 frame.setLocationRelativeTo(null);
-                CutsceneDialog.showIfNeeded(frame, gm, saveFile);
+                CutsceneDialog.showOnOpen(frame, gm, saveFile);
                 AudioManager.startMusic();
                 frame.setVisible(true);
                 // visibility handled after cutscene

@@ -62,8 +62,12 @@ public class GoalsPanel extends JPanel {
         cscroll.getViewport().setBackground(PixelAssets.NAVY);
         form.add(cscroll);
 
-        JLabel bonus = new JLabel("<html>Bonus when all tasks are done: 50 coins + 20 happiness</html>");
-        bonus.setFont(PixelAssets.FONT_9); bonus.setForeground(PixelAssets.YELLOW); bonus.setBounds(20, 326, 344, 30); form.add(bonus);
+        JTextArea bonus = new JTextArea("Bonus when all tasks are done: 50 coins + 20 happiness");
+        bonus.setFont(PixelAssets.FONT_9); bonus.setForeground(PixelAssets.YELLOW);
+        bonus.setOpaque(false); bonus.setEditable(false); bonus.setFocusable(false);
+        bonus.setLineWrap(true); bonus.setWrapStyleWord(true);
+        bonus.setBorder(BorderFactory.createEmptyBorder());
+        bonus.setBounds(20, 326, 344, 34); form.add(bonus);
 
         JButton create = PixelAssets.primaryButton("CREATE GOAL", 344, 48);
         create.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE,4)); create.setFont(PixelAssets.FONT_11);

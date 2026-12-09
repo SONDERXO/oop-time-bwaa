@@ -6,7 +6,7 @@ import javax.sound.sampled.*;
 public final class AudioManager {
     private static boolean musicEnabled = true;
     private static boolean sfxEnabled = true;
-    private static float musicVolume = 0.70f;
+    private static float musicVolume = 0.40f;
     private static float sfxVolume = 0.85f;
     private static Clip bgmClip;
 

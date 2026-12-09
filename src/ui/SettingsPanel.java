@@ -29,10 +29,16 @@ public class SettingsPanel extends JPanel {
         addSliderRow(box, "EFFECTS VOLUME", AudioManager.getSfxVolumePercent(), y, v -> AudioManager.setSfxVolume(v)); y += 56;
         addToggleRow(box, "AUTO-SAVE", autoSaveOn[0], y, v -> autoSaveOn[0] = v); y += 56;
 
-        JLabel note = new JLabel("<html>Progress, coins, and items are saved automatically and restored when you reopen the game.</html>");
+        JTextArea note = new JTextArea("Progress, coins, and items are saved automatically and restored when you reopen the game.");
         note.setFont(PixelAssets.FONT_9);
         note.setForeground(PixelAssets.MIST);
-        note.setBounds(28, y + 10, 640, 40);
+        note.setOpaque(false);
+        note.setEditable(false);
+        note.setFocusable(false);
+        note.setLineWrap(true);
+        note.setWrapStyleWord(true);
+        note.setBorder(BorderFactory.createEmptyBorder());
+        note.setBounds(28, y + 10, 640, 44);
         box.add(note);
     }
 

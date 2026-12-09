@@ -113,9 +113,15 @@ public class CutsceneDialog extends JDialog {
         if (nameLabelRef != null) nameLabelRef.setVisible(last);
     }
 
-    public static void showIfNeeded(Window owner, GameManager gm, java.io.File saveFile) {
-        if (saveFile != null && saveFile.exists()) return;
+    public static void showOnOpen(Window owner, GameManager gm, java.io.File saveFile) {
         CutsceneDialog d = new CutsceneDialog(owner, gm);
+        // Pre-fill existing pet name when save exists
+        if (saveFile != null && saveFile.exists() && gm != null && gm.getPet() instanceof Hamster) {
+            try {
+                String n = ((Hamster) gm.getPet()).getName();
+                if (n != null && !n.trim().isEmpty()) d.nameField.setText(n.trim());
+            } catch (Exception ignored) {}
+        }
         d.setVisible(true);
     }
 }
