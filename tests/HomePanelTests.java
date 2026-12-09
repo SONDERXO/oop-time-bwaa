@@ -1,4 +1,7 @@
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
 
 import core.GameManager;
 import core.Player;
@@ -23,7 +26,7 @@ public class HomePanelTests {
         else { failed++; System.out.println("FAIL: " + name); }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         System.setProperty("java.awt.headless", "true");
 
         // every mood has a sprite, and every consequence has an overlay
@@ -49,10 +52,21 @@ public class HomePanelTests {
 
         // the screen builds and renders in every mood, with every consequence
         Hamster hamster = new Hamster("Bwaa", 100);
-        GameManager gm = new GameManager(new tasks.TaskManager(), new Player(0), hamster, new Scientist(), new Inventory(), new PlaceholderVisualSystem());
+        Inventory inventory = new Inventory();
+        GameManager gm = new GameManager(new tasks.TaskManager(), new Player(0), hamster, new Scientist(), inventory, new PlaceholderVisualSystem());
         HomePanel panel = new HomePanel(gm);
         panel.setSize(1280, 552);
         panel.addNotify();
+        SwingUtilities.invokeAndWait(() -> {
+            long initialIcons = visibleIcons(panel);
+            inventory.addItem("top_hat");
+            ok(gm.useItem("top_hat").success, "equip top hat");
+            panel.refresh();
+            ok(visibleIcons(panel) == initialIcons + 1, "equipped top hat is displayed on Home");
+            gm.useItem("top_hat");
+            panel.refresh();
+            ok(visibleIcons(panel) == initialIcons, "removed top hat is hidden on Home");
+        });
         boolean rendered = true;
         try {
             for (int happiness : new int[] {100, 60, 30, 5}) {
@@ -100,5 +114,11 @@ public class HomePanelTests {
         System.out.println();
         System.out.println("Passed: " + passed + "  Failed: " + failed);
         System.exit(failed > 0 ? 1 : 0);
+    }
+
+    private static long visibleIcons(HomePanel panel) {
+        return Arrays.stream(panel.getComponents())
+                .filter(component -> component instanceof JLabel label && label.isVisible() && label.getIcon() != null)
+                .count();
     }
 }

@@ -25,10 +25,17 @@ public class SwingPersistenceTests {
             SwingUtilities.invokeAndWait(() -> {
                 JFrame frame = gameWindow();
                 openSettings(frame);
+                JToggleButton music = setting(frame, "MUSIC");
                 JToggleButton soundEffects = setting(frame, "SOUND EFFECTS");
                 JToggleButton autoSave = setting(frame, "AUTO-SAVE");
-                if (!soundEffects.isSelected() || !autoSave.isSelected()) throw new AssertionError("Fresh game defaults");
+                if (!music.isSelected() || !soundEffects.isSelected() || !autoSave.isSelected()) {
+                    throw new AssertionError("Fresh game defaults");
+                }
                 autoSave.doClick();
+                music.doClick();
+                if (AudioManager.isMusicEnabled() || !AudioManager.isSfxEnabled()) {
+                    throw new AssertionError("Switching music off should leave sound effects enabled");
+                }
                 soundEffects.doClick();
                 if (AudioManager.isSfxEnabled()) throw new AssertionError("Sound effects should switch off immediately");
                 close(frame);
@@ -39,9 +46,10 @@ public class SwingPersistenceTests {
             SwingUtilities.invokeAndWait(() -> {
                 JFrame frame = gameWindow();
                 openSettings(frame);
-                if (setting(frame, "SOUND EFFECTS").isSelected() || setting(frame, "AUTO-SAVE").isSelected()
+                if (setting(frame, "MUSIC").isSelected() || setting(frame, "SOUND EFFECTS").isSelected()
+                        || setting(frame, "AUTO-SAVE").isSelected() || AudioManager.isMusicEnabled()
                         || AudioManager.isSfxEnabled()) {
-                    throw new AssertionError("Reopened game should restore both settings");
+                    throw new AssertionError("Reopened game should restore music, sound effects, and auto-save settings");
                 }
                 close(frame);
             });

@@ -50,7 +50,7 @@ Use a Windows JDK 17 or later on your PATH.
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package-windows.ps1
 ```
 
-Open `TaskOrTrouble.exe` inside the printed release folder. Copy the full application folder to move the game to another Windows computer. The application image includes its Java runtime, game assets, and asset credits.
+Open `TaskOrTrouble.exe` inside the printed release folder. To move the build to another Windows computer, copy `TaskOrTrouble-Windows.zip`, extract it, and open `TaskOrTrouble.exe` from the extracted folder. The archive includes the Java runtime, game assets, and license notices.
 
 ## Run tests
 Run every suite (from the repository root, so `assets/` resolves):

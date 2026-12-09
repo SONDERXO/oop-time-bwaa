@@ -132,7 +132,12 @@ public class ShopPanel extends JPanel {
                     "Confirm purchase", JOptionPane.OK_CANCEL_OPTION);
             if (answer != JOptionPane.OK_OPTION) return;
             ActionResult r = shop.purchaseItem(it.getId(), (Player) gm.getPlayer(), inv);
-            if (!r.success) JOptionPane.showMessageDialog(this, r.message, "Shop", JOptionPane.WARNING_MESSAGE);
+            if (!r.success) {
+                AudioManager.playFail();
+                JOptionPane.showMessageDialog(this, r.message, "Shop", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            AudioManager.playBuy();
             if (onChange != null) onChange.run();
             refresh();
         });

@@ -22,4 +22,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Windows application packaging failed.' }
 $appDirectory = Join-Path $release 'TaskOrTrouble'
 Copy-Item -LiteralPath (Join-Path $projectRoot 'ASSET_CREDITS.md') -Destination $appDirectory
 Copy-Item -LiteralPath (Join-Path $projectRoot 'assets/fonts/OFL.txt') -Destination (Join-Path $appDirectory 'PressStart2P-OFL.txt')
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = Join-Path $release 'TaskOrTrouble-Windows.zip'
+[System.IO.Compression.ZipFile]::CreateFromDirectory($appDirectory, $archive, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+Write-Output "Windows ZIP: $archive"
 Write-Output "Windows launcher: $(Join-Path $appDirectory 'TaskOrTrouble.exe')"

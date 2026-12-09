@@ -4,9 +4,11 @@ import core.Scientist;
 import core.VisualSystemApi;
 import goals.Goal;
 import inventory.Inventory;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import javax.sound.sampled.AudioSystem;
 import pet.Hamster;
 import shop.Shop;
 import storage.LoadManager;
@@ -18,6 +20,7 @@ import ui.PixelAssets;
 
 public class Member3IntegrationTests {
     public static void main(String[] args) throws Exception {
+        verifyAudioAssets();
         Path dir = Files.createTempDirectory("member3-integration-");
         try {
             run(dir);
@@ -27,6 +30,17 @@ public class Member3IntegrationTests {
             Files.delete(dir);
         }
         System.out.println("Member 3 integration tests passed.");
+    }
+
+    private static void verifyAudioAssets() throws Exception {
+        for (String name : new String[] {"bgm", "click", "complete", "buy", "fail", "pet", "punish"}) {
+            String path = "assets/audio/" + name + ".wav";
+            URL resource = Member3IntegrationTests.class.getResource("/" + path);
+            if (resource == null) resource = Path.of(path).toUri().toURL();
+            try (var audio = AudioSystem.getAudioInputStream(resource)) {
+                check(audio.getFrameLength() > 0, "readable audio asset " + name);
+            }
+        }
     }
 
     private static void run(Path dir) throws Exception {
@@ -42,13 +56,16 @@ public class Member3IntegrationTests {
         shop.listItems().forEach(item -> check(PixelAssets.image("assets/items/" + item.getIconName() + ".png") != null,
                 "icon for " + item.getId()));
         check(loader.loadGame(() -> newGame(visuals)).status() == LoadManager.Status.MISSING, "missing save");
-        check(!shop.purchaseItem("snack", player, inventory).success && inventory.getCount("snack") == 0, "unaffordable buy");
+        check(!shop.purchaseItem("snack", player, inventory).success && inventory.getCount("snack") == 0
+                && player.getCoins() == 0, "unaffordable purchase leaves coins and inventory intact");
         player.addCoins(Integer.MAX_VALUE);
         player.addCoins(10);
         check(player.getCoins() == Integer.MAX_VALUE && !player.deductCoins(0), "coin bounds and validation");
         player.setCoins(500);
         for (String id : new String[] {"snack", "favorite_food", "helmet", "distraction", "top_hat", "star-crown"}) {
-            check(shop.purchaseItem(id, player, inventory).success, "buy " + id);
+            int previousCoins = player.getCoins();
+            check(shop.purchaseItem(id, player, inventory).success && inventory.getCount(id) == 1
+                    && player.getCoins() == previousCoins - shop.getItem(id).getPrice(), "buy " + id);
         }
         check(!shop.purchaseItem("top_hat", player, inventory).success, "duplicate cosmetic rejected");
         check(game.useItem("snack").happinessDelta == 15 && !inventory.owns("snack"), "snack affects real hamster");
@@ -67,6 +84,10 @@ public class Member3IntegrationTests {
         goal.addTask(done.getTaskId());
         check(game.completeTask(done.getTaskId(), now).coinsDelta == 60, "task and goal rewards");
         Task failed = game.getTaskManager().createTask("medium", "Quiz", "", now.minusMinutes(1));
+        LocalDateTime activeDeadline = LocalDateTime.now().plusDays(1);
+        Task active = game.getTaskManager().createTask("easy", "Practice", "", activeDeadline);
+        LocalDateTime rescheduledDeadline = activeDeadline.plusHours(1);
+        game.getTaskManager().rescheduleTask(active.getTaskId(), rescheduledDeadline);
         game.useItem("distraction");
         check(game.processExpirations(now).contains(failed) && failed.isPenaltyApplied() && visuals.consequences == 0
                 && !inventory.owns("distraction"), "distraction prevents consequence and penalty");
@@ -88,6 +109,8 @@ public class Member3IntegrationTests {
                 && reopened.getTaskManager().getTask(done.getTaskId()).isRewardClaimed()
                 && reopened.getTaskManager().getTask(failed.getTaskId()).isPenaltyApplied()
                 && !reopened.completeTask(done.getTaskId(), now).success, "goal and task state restored");
+        check(reopened.getTaskManager().getTask(active.getTaskId()).getDeadline().equals(rescheduledDeadline),
+                "rescheduled active task deadline restored");
         check(restored.owns("star-crown") && restored.isEquipped("top_hat")
                 && "helmet".equals(restored.getActiveProtectionId()), "inventory, equipment and protection restored");
         check(!loaded.settings().isMusicEnabled() && !loaded.settings().isSoundEffectsEnabled()
