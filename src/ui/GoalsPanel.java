@@ -171,7 +171,7 @@ public class GoalsPanel extends JPanel {
         taskChecks.clear();
         List<Task> tasks = gm.getTaskManager().listTasks();
         for (Task t : tasks) {
-            if (t.getStatus() == TaskStatus.COMPLETED) continue;
+            if (t.getStatus() != TaskStatus.ACTIVE) continue;
             JCheckBox cb = new JCheckBox(t.getName());
             cb.setFont(PixelAssets.FONT_9);
             cb.setForeground(PixelAssets.CLOUD);
@@ -197,7 +197,7 @@ public class GoalsPanel extends JPanel {
                 if (cb.isSelected()) {
                     String tid = (String) cb.getClientProperty("taskId");
                     Task t = gm.getTaskManager().getTask(tid);
-                    if (t != null) { g.addTask(tid); t.setGoalId(g.getGoalId()); }
+                    if (t != null && t.getStatus() == TaskStatus.ACTIVE) { g.addTask(tid); t.setGoalId(g.getGoalId()); }
                 }
             }
             gm.addGoal(g);
