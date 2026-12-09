@@ -285,7 +285,6 @@ public class HomePanel extends JPanel {
         punished = true;
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        AudioManager.playFail();
         AudioManager.playPunish();
         triggerPunishFlash();
         setFeedbackText(consequence.getName().toUpperCase() + "! " + consequence.getDescription(), PixelAssets.ORANGE);

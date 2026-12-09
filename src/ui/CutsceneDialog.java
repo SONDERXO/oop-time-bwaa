@@ -8,20 +8,26 @@ import core.GameManager;
 import pet.Hamster;
 
 public class CutsceneDialog extends JDialog {
+    private static final int W = 1280;
+    private static final int H = 720;
+
     private int scene = 0;
     private final JLabel imageLabel = new JLabel();
-    private final JTextArea text = new JTextArea();
-    private final JButton next = PixelAssets.primaryButton("NEXT", 160, 44);
+    private final JTextArea titleText = new JTextArea();
+    private final JTextArea bodyText = new JTextArea();
+    private final JButton next = PixelAssets.primaryButton("NEXT  >", 180, 48);
     private final JTextField nameField = new JTextField("Bwaa");
+    private final JLabel nameLabel = new JLabel("PET NAME");
+    private final JLabel hintLabel = new JLabel("Press NEXT to continue");
 
     private static final String[] TITLES = {
-        "Scene 1: The Invention",
-        "Scene 2: The Problem",
-        "Scene 3: Meet Your Pet",
-        "Scene 4: The Catch"
+        "SCENE 1: THE INVENTION",
+        "SCENE 2: THE PROBLEM",
+        "SCENE 3: MEET YOUR PET",
+        "SCENE 4: THE CATCH"
     };
     private static final String[] LINES = {
-        "A brilliant scientist builds a strange happiness-powered machine.",
+        "A brilliant scientist builds a strange happiness-powered machine in the lab.",
         "But there is a problem... the machine only runs when a pet is happy!",
         "Meet your hamster. Keep it cheerful and the lab stays powered.",
         "Complete tasks to earn rewards. Miss them, and trouble hits the hamster. Name your pet to begin!"
@@ -35,53 +41,75 @@ public class CutsceneDialog extends JDialog {
 
     public CutsceneDialog(Window owner, final GameManager gm) {
         super(owner, "Opening Cutscene", ModalityType.APPLICATION_MODAL);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(PixelAssets.DEEP);
-        setSize(860, 620);
-        setLocationRelativeTo(owner);
+        JPanel root = new JPanel(null);
+        root.setBackground(PixelAssets.DEEP);
+        root.setPreferredSize(new Dimension(W, H));
+        setContentPane(root);
         setResizable(false);
 
+        imageLabel.setBounds(0, 0, W, 552);
         imageLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        imageLabel.setBorder(BorderFactory.createEmptyBorder(16,16,8,16));
-        add(imageLabel, BorderLayout.NORTH);
+        imageLabel.setVerticalAlignment(SwingConstants.TOP);
+        imageLabel.setOpaque(true);
+        imageLabel.setBackground(PixelAssets.SLATE);
+        root.add(imageLabel);
 
-        JPanel bottom = new JPanel(null);
-        bottom.setPreferredSize(new Dimension(860, 170));
-        bottom.setBackground(PixelAssets.NAVY);
-        bottom.setBorder(BorderFactory.createMatteBorder(4,0,0,0, PixelAssets.OUTLINE));
-        add(bottom, BorderLayout.CENTER);
+        // Dialogue box area (matches app width)
+        JPanel bottom = PixelAssets.panel(PixelAssets.NAVY, 4, 0);
+        bottom.setLayout(null);
+        bottom.setBounds(24, 568, 1232, 132);
+        bottom.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4),
+                BorderFactory.createEmptyBorder(0,0,0,0)));
+        root.add(bottom);
 
-        text.setFont(PixelAssets.loadFont(11f));
-        text.setForeground(PixelAssets.CLOUD);
-        text.setOpaque(false);
-        text.setEditable(false);
-        text.setLineWrap(true);
-        text.setWrapStyleWord(true);
-        text.setBounds(24, 18, 620, 90);
-        bottom.add(text);
+        titleText.setFont(PixelAssets.loadFont(12f));
+        titleText.setForeground(PixelAssets.YELLOW);
+        titleText.setOpaque(false);
+        titleText.setEditable(false);
+        titleText.setFocusable(false);
+        titleText.setBorder(BorderFactory.createEmptyBorder());
+        titleText.setBounds(24, 16, 860, 24);
+        bottom.add(titleText);
 
-        JLabel nameLbl = new JLabel("PET NAME:");
-        nameLbl.setFont(PixelAssets.loadFont(10f));
-        nameLbl.setForeground(PixelAssets.YELLOW);
-        nameLbl.setBounds(24, 118, 120, 24);
-        nameLbl.setVisible(false);
-        bottom.add(nameLbl);
+        bodyText.setFont(PixelAssets.loadFont(10f));
+        bodyText.setForeground(PixelAssets.CLOUD);
+        bodyText.setOpaque(false);
+        bodyText.setEditable(false);
+        bodyText.setFocusable(false);
+        bodyText.setLineWrap(true);
+        bodyText.setWrapStyleWord(true);
+        bodyText.setBorder(BorderFactory.createEmptyBorder());
+        bodyText.setBounds(24, 48, 860, 58);
+        bottom.add(bodyText);
 
-        nameField.setBounds(140, 112, 180, 34);
-        nameField.setFont(PixelAssets.loadFont(10f));
+        nameLabel.setFont(PixelAssets.loadFont(9f));
+        nameLabel.setForeground(PixelAssets.LIME);
+        nameLabel.setBounds(920, 18, 120, 16);
+        bottom.add(nameLabel);
+
+        nameField.setBounds(920, 40, 280, 38);
+        nameField.setFont(PixelAssets.loadFont(11f));
         nameField.setBackground(PixelAssets.SLATE);
         nameField.setForeground(PixelAssets.CLOUD);
-        nameField.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE,3), BorderFactory.createEmptyBorder(4,8,4,8)));
-        nameField.setVisible(false);
+        nameField.setCaretColor(PixelAssets.CLOUD);
+        nameField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 3),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
         bottom.add(nameField);
 
-        next.setBounds(660, 102, 160, 44);
+        hintLabel.setFont(PixelAssets.loadFont(8f));
+        hintLabel.setForeground(PixelAssets.MIST);
+        hintLabel.setBounds(24, 106, 300, 14);
+        bottom.add(hintLabel);
+
+        next.setBounds(1020, 86, 180, 38);
         bottom.add(next);
 
-        this.nameLabelRef = nameLbl;
         next.addActionListener(e -> {
             if (scene < 3) {
                 scene++;
+                AudioManager.playClick();
                 renderScene();
             } else {
                 String name = nameField.getText() == null ? "Bwaa" : nameField.getText().trim();
@@ -95,22 +123,30 @@ public class CutsceneDialog extends JDialog {
         });
 
         renderScene();
+        pack();
+        setLocationRelativeTo(owner);
     }
 
-    private JLabel nameLabelRef;
     private void renderScene() {
         BufferedImage img = PixelAssets.image(IMAGES[scene]);
         if (img != null) {
-            imageLabel.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 768, 432)));
+            imageLabel.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, W, 552)));
+            imageLabel.setText(null);
         } else {
             imageLabel.setIcon(null);
             imageLabel.setText(TITLES[scene]);
         }
-        text.setText(TITLES[scene] + "\n\n" + LINES[scene]);
+        titleText.setText(TITLES[scene]);
+        bodyText.setText(LINES[scene]);
         boolean last = scene == 3;
-        next.setText(last ? "START GAME" : "NEXT");
+        next.setText(last ? "START GAME" : "NEXT  >");
         nameField.setVisible(last);
-        if (nameLabelRef != null) nameLabelRef.setVisible(last);
+        nameLabel.setVisible(last);
+        hintLabel.setText(last ? "Choose a name, then start." : "Scene " + (scene + 1) + " / 4");
+        if (last) {
+            nameField.requestFocusInWindow();
+            nameField.selectAll();
+        }
     }
 
     public static void showOnOpen(Window owner, GameManager gm, java.io.File saveFile) {

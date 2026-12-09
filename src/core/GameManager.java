@@ -48,6 +48,23 @@ public class GameManager {
     public void removeGoal(String goalId) { goals.remove(goalId); }
     public void clearGoals() { goals.clear(); }
 
+    /** Marks expired tasks as failed and applies their penalties/consequences once. */
+    public List<Task> processExpirations(LocalDateTime now) {
+        if (now == null) now = LocalDateTime.now();
+        List<Task> newlyFailed = taskManager.checkExpirations(now);
+        for (Task t : newlyFailed) {
+            failTask(t.getTaskId(), now);
+        }
+        // Also catch any tasks that were marked failed elsewhere but never penalized.
+        for (Task t : taskManager.listTasks()) {
+            if (t.getStatus() == TaskStatus.FAILED && !t.isPenaltyApplied()) {
+                failTask(t.getTaskId(), now);
+                if (!newlyFailed.contains(t)) newlyFailed.add(t);
+            }
+        }
+        return newlyFailed;
+    }
+
     public ActionResult completeTask(String taskId) { return completeTask(taskId, LocalDateTime.now()); }
 
     public ActionResult completeTask(String taskId, LocalDateTime now) {

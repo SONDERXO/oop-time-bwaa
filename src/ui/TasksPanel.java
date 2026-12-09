@@ -322,7 +322,7 @@ public class TasksPanel extends JPanel {
     public void refresh() {
         styleDiffs();
         refreshGoalCombo();
-        gm.getTaskManager().checkExpirations(LocalDateTime.now());
+        gm.processExpirations(LocalDateTime.now());
         listPanel.removeAll();
         List<Task> tasks = gm.getTaskManager().filterByStatus(filter);
         if (tasks.isEmpty()) {

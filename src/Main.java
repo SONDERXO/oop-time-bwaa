@@ -100,11 +100,8 @@ public class Main {
                 frame.add(nav, BorderLayout.SOUTH);
 
                 // periodic expiration check (A05 hook) - also applies failure penalties via GameManager
-                new Timer(15000, e -> {
-                    java.util.List<Task> newlyFailed = gm.getTaskManager().checkExpirations(java.time.LocalDateTime.now());
-                    for (Task t : newlyFailed) {
-                        gm.failTask(t.getTaskId());
-                    }
+                new Timer(5000, e -> {
+                    java.util.List<Task> newlyFailed = gm.processExpirations(java.time.LocalDateTime.now());
                     if (!newlyFailed.isEmpty()) {
                         tasksPanel.refresh();
                         goalsPanel.refresh();
@@ -112,6 +109,7 @@ public class Main {
                     } else {
                         // keep time-sensitive UI fresh
                         topBar.refresh();
+                        home.repaint();
                     }
                 }).start();
 
@@ -130,6 +128,9 @@ public class Main {
                     onChange.run();
                 }
 
+                onChange.run();
+                // apply any overdue punishments once on startup
+                gm.processExpirations(java.time.LocalDateTime.now());
                 onChange.run();
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
