@@ -34,7 +34,7 @@ public class Main {
                 final Scientist scientist = new Scientist();
                 final Inventory inventory = new Inventory();
                 final Shop shop = new Shop();
-                final core.PlaceholderVisualSystem visuals = new core.PlaceholderVisualSystem();
+                final ui.HomeVisuals visuals = new ui.HomeVisuals();
 
                 final GameManager gm = new GameManager(taskManager, player, hamster, scientist, inventory, visuals);
 
@@ -65,6 +65,8 @@ public class Main {
                     }
                 };
 
+                home.setOnChange(onChange);
+                visuals.setListener(home::showConsequence);
                 final TasksPanel tasksPanel = new TasksPanel(gm, onChange);
                 final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
                 final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);

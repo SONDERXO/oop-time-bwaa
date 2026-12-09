@@ -183,23 +183,25 @@ public class InventoryPanel extends JPanel {
 
         // hamster preview
         JLabel preview = new JLabel();
-        preview.setBounds(84, 50, 224, 224);
-        BufferedImage ham = PixelAssets.image("assets/sprites/hamster_happy.png");
+        preview.setBounds(98, 57, 196, 210);
+        BufferedImage ham = PixelAssets.image("assets/pet/hamster_happy.png");
         Pet pet = (gm.getPet() instanceof Pet) ? (Pet) gm.getPet() : null;
         if (pet != null) ham = PixelAssets.image(PixelAssets.hamsterSpriteFor(pet.getMood().key()));
-        if (ham != null) preview.setIcon(new ImageIcon(PixelAssets.scaleNearest(ham, 224, 224)));
+        if (ham != null) preview.setIcon(new ImageIcon(PixelAssets.scaleNearest(ham, ham.getWidth() * 14, ham.getHeight() * 14)));
         equippedPanel.add(preview);
 
         // overlay hat/glasses on preview
         if (inv != null && inv.getEquippedHat() != null) {
             JLabel hat = new JLabel();
             BufferedImage img = PixelAssets.image("assets/items/" + ("top_hat".equals(inv.getEquippedHat()) ? "top_hat.png" : "sunglasses.png"));
-            if (img != null) { hat.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 84, 84))); hat.setBounds(154, 20, 84, 84); equippedPanel.add(hat); equippedPanel.setComponentZOrder(hat, 1); }
+            boolean topHat = "top_hat".equals(inv.getEquippedHat());
+            int size = topHat ? 80 : 96; // sprite is 14x15 at 14x; hat sits on the head, glasses over the eyes
+            if (img != null) { hat.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, size, size))); hat.setBounds(topHat ? 156 : 142, topHat ? 49 : 87, size, size); equippedPanel.add(hat); equippedPanel.setComponentZOrder(hat, 1); }
         }
         if (inv != null && inv.getEquippedGlasses() != null) {
             JLabel gl = new JLabel();
             BufferedImage img = PixelAssets.image("assets/items/sunglasses.png");
-            if (img != null) { gl.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 84, 84))); gl.setBounds(154, 100, 84, 84); equippedPanel.add(gl); equippedPanel.setComponentZOrder(gl, 1); }
+            if (img != null) { gl.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, 96, 96))); gl.setBounds(142, 87, 96, 96); equippedPanel.add(gl); equippedPanel.setComponentZOrder(gl, 1); }
         }
 
         // slots

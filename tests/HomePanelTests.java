@@ -1,0 +1,78 @@
+import java.awt.image.BufferedImage;
+
+import core.GameManager;
+import core.Player;
+import core.PlaceholderVisualSystem;
+import core.Scientist;
+import inventory.Inventory;
+import pet.Consequence;
+import pet.ConsequenceCatalog;
+import pet.ConsequenceLevel;
+import pet.Hamster;
+import pet.MoodState;
+import ui.HomePanel;
+import ui.PixelAssets;
+
+/** Run from the repository root so the relative assets/ paths resolve. Headless-safe. */
+public class HomePanelTests {
+    private static int passed = 0;
+    private static int failed = 0;
+
+    private static void ok(boolean cond, String name) {
+        if (cond) { passed++; System.out.println("PASS: " + name); }
+        else { failed++; System.out.println("FAIL: " + name); }
+    }
+
+    public static void main(String[] args) {
+        System.setProperty("java.awt.headless", "true");
+
+        // every mood has a sprite, and every consequence has an overlay
+        for (MoodState mood : MoodState.values()) {
+            ok(PixelAssets.image(PixelAssets.hamsterSpriteFor(mood.key())) != null, "sprite exists for " + mood);
+        }
+        ConsequenceCatalog catalog = new ConsequenceCatalog();
+        for (ConsequenceLevel level : ConsequenceLevel.values()) {
+            for (Consequence c : catalog.getConsequences(level)) {
+                String slug = c.getName().toLowerCase().replace(' ', '_');
+                ok(PixelAssets.image("assets/pet/consequences/" + slug + "_overlay.png") != null, "overlay exists for " + c.getName());
+            }
+        }
+        for (String f : new String[] {"lab_background", "power_machine_off", "power_machine_on", "enclosure_back", "enclosure_front"}) {
+            ok(PixelAssets.image("assets/lab/" + f + ".png") != null, "lab asset exists: " + f);
+        }
+        BufferedImage bg = PixelAssets.image("assets/lab/lab_background.png");
+        ok(bg != null && bg.getWidth() == 320 && bg.getHeight() == 138, "lab background is 320x138 (1280x552 at 4x)");
+
+        // the screen builds and renders in every mood, with every consequence
+        Hamster hamster = new Hamster("Bwaa", 100);
+        GameManager gm = new GameManager(new tasks.TaskManager(), new Player(0), hamster, new Scientist(), new Inventory(), new PlaceholderVisualSystem());
+        HomePanel panel = new HomePanel(gm);
+        panel.setSize(1280, 552);
+        panel.addNotify();
+        boolean rendered = true;
+        try {
+            for (int happiness : new int[] {100, 60, 30, 5}) {
+                hamster.setHappiness(happiness);
+                panel.refresh();
+                panel.validate();
+                BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+                panel.paint(img.getGraphics());
+            }
+            for (ConsequenceLevel level : ConsequenceLevel.values()) {
+                for (Consequence c : catalog.getConsequences(level)) {
+                    panel.showConsequence(c);
+                    BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+                    panel.paint(img.getGraphics());
+                }
+            }
+        } catch (RuntimeException ex) {
+            ex.printStackTrace();
+            rendered = false;
+        }
+        ok(rendered, "HomePanel renders in every mood and with every consequence");
+
+        System.out.println();
+        System.out.println("Passed: " + passed + "  Failed: " + failed);
+        System.exit(failed > 0 ? 1 : 0);
+    }
+}
