@@ -5,7 +5,7 @@ import java.io.File;
 import javax.swing.*;
 
 import core.GameManager;
-import core.Pet;
+import pet.Hamster;
 import core.Player;
 import core.Scientist;
 import inventory.Inventory;
@@ -30,13 +30,13 @@ public class Main {
 
                 final tasks.TaskManager taskManager = new tasks.TaskManager();
                 final Player player = new Player(0);
-                final Pet pet = new Pet(100);
+                final Hamster hamster = new Hamster("Bwaa", 100);
                 final Scientist scientist = new Scientist();
                 final Inventory inventory = new Inventory();
                 final Shop shop = new Shop();
                 final core.PlaceholderVisualSystem visuals = new core.PlaceholderVisualSystem();
 
-                final GameManager gm = new GameManager(taskManager, player, pet, scientist, inventory, visuals);
+                final GameManager gm = new GameManager(taskManager, player, hamster, scientist, inventory, visuals);
 
                 // load save if present
                 try { SaveManager.load(gm, saveFile); } catch (Exception ignored) {}

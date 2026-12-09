@@ -8,7 +8,7 @@ import javax.swing.*;
 
 import core.ActionResult;
 import core.GameManager;
-import core.Pet;
+import pet.Pet;
 import core.Player;
 import inventory.CosmeticItem;
 import inventory.FoodItem;
@@ -186,7 +186,7 @@ public class InventoryPanel extends JPanel {
         preview.setBounds(84, 50, 224, 224);
         BufferedImage ham = PixelAssets.image("assets/sprites/hamster_happy.png");
         Pet pet = (gm.getPet() instanceof Pet) ? (Pet) gm.getPet() : null;
-        if (pet != null) ham = PixelAssets.image(PixelAssets.hamsterSpriteFor(pet.getMood()));
+        if (pet != null) ham = PixelAssets.image(PixelAssets.hamsterSpriteFor(pet.getMood().key()));
         if (ham != null) preview.setIcon(new ImageIcon(PixelAssets.scaleNearest(ham, 224, 224)));
         equippedPanel.add(preview);
 

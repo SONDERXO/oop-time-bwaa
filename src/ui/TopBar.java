@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage;
 import javax.swing.*;
 
 import core.GameManager;
-import core.Pet;
+import pet.Pet;
 import core.Player;
 
 public class TopBar extends JPanel {

@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage;
 import javax.swing.*;
 
 import core.GameManager;
-import core.Pet;
+import pet.Pet;
 import core.Scientist;
 import inventory.Inventory;
 
@@ -103,7 +103,7 @@ public class HomePanel extends JPanel {
 
     public void refresh() {
         Pet pet = (gm.getPet() instanceof Pet) ? (Pet) gm.getPet() : null;
-        String mood = pet == null ? "happy" : pet.getMood();
+        String mood = pet == null ? "happy" : pet.getMood().key();
         setScaledIcon(hamsterLabel, PixelAssets.hamsterSpriteFor(mood), 14);
 
         Scientist sci = (gm.getScientist() instanceof Scientist) ? (Scientist) gm.getScientist() : null;
