@@ -30,3 +30,13 @@ All four are pixel-for-pixel copies of the reference sheet, checked cell by cell
 
 Side-by-side preview: `docs/design/hamster_moods_preview.png`. The sulking tear colour is `#80D0F0`.
 The file name suffix matches the mood name, so the UI can load `hamster_<mood in lowercase>.png` for a pet's current mood (see `MoodState` in `src/pet`).
+
+## Consequence effects (B05 / B10)
+One transparent effect layer per consequence in `ConsequenceCatalog`, in `assets/pet/consequences/`:
+`water_spray`, `cream_pie`, `loud_buzzer`, `spinning_machine`, `spring_launcher`, `slime_shower`, `temporary_transformation`, `malfunctioning_invention`, `soot_explosion`.
+
+- `<slug>_overlay.png` is the effect only (18x19, transparent). To show it on any mood: draw the mood sprite (14x15) at offset (2, 2), then the overlay at (0, 0). All moods share the same silhouette, so one overlay fits all four.
+- `hamster_sulking_<slug>.png` is the ready-made result on the Sulking face.
+- Preview of all nine: `docs/design/hamster_consequences_preview.png`.
+- Regenerate with `py -3 tools/sprites/consequences.py`.
+- These are original designs (no team reference existed), in the same palette plus water blue, slime green, magic purple and smoke grey. `temporary_transformation` is shown as magic sparkles; a full transformed sprite can be added if the team wants one.
