@@ -9,6 +9,7 @@ Writes (14x15 px, transparent background; these are the game assets):
     assets/pet/hamster_grumpy.png     happiness 25-49
     assets/pet/hamster_sulking.png    happiness 0-24
     assets/pet/hamster_master.png     same as normal (the master design, B01)
+    assets/pet/hamster_<mood>_blink.png   blink frame for happy / normal / grumpy (B16)
     docs/design/hamster_master_preview.png   normal, scaled up
     docs/design/hamster_moods_preview.png    all four moods side by side
 
@@ -115,6 +116,17 @@ MOODS = [
 BACKGROUND = (0x35, 0x3A, 0x52, 255)
 
 
+def blink(grid):
+    """Blink frame: the eye bars (rows 5-6, cols 4 and 9) lose their top pixel, so the eyes look half closed."""
+    rows = list(grid)
+    for col in (4, 9):
+        row = list(rows[5])
+        assert row[col] == "o", "expected an open eye"
+        row[col] = "b"
+        rows[5] = "".join(row)
+    return rows
+
+
 def to_image(grid, palette=PALETTE):
     height = len(grid)
     width = len(grid[0])
@@ -156,6 +168,9 @@ def main():
     sprites = [(name, to_image(grid)) for name, grid in MOODS]
     for name, sprite in sprites:
         sprite.save(os.path.join(pet_dir, "hamster_%s.png" % name))
+    for name, grid in MOODS:
+        if name != "sulking":  # sulking eyes are already closed
+            to_image(blink(grid)).save(os.path.join(pet_dir, "hamster_%s_blink.png" % name))
     normal = dict(sprites)["normal"]
     normal.save(os.path.join(pet_dir, "hamster_master.png"))
     preview(normal).save(os.path.join(design_dir, "hamster_master_preview.png"))
