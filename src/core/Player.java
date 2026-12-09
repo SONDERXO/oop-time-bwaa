@@ -1,0 +1,23 @@
+package core;
+
+public class Player implements PlayerApi {
+    private int coins;
+
+    public Player() { this.coins = 0; }
+    public Player(int coins) { this.coins = Math.max(0, coins); }
+
+    public int getCoins() { return coins; }
+    public void setCoins(int coins) { this.coins = Math.max(0, coins); }
+
+    @Override
+    public void addCoins(int amount) {
+        if (amount > 0) coins += amount;
+    }
+
+    public boolean spendCoins(int amount) {
+        if (amount < 0) return false;
+        if (coins < amount) return false;
+        coins -= amount;
+        return true;
+    }
+}

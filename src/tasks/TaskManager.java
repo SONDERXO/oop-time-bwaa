@@ -49,6 +49,11 @@ public class TaskManager {
         return createTask(difficulty, name, description, deadline, null);
     }
 
+    /** Used by save/load to restore an existing task instance (keeps its id/state). */
+    public void addExistingTask(Task task) {
+        if (task != null) tasks.put(task.getTaskId(), task);
+    }
+
     public Task getTask(String taskId) { return tasks.get(taskId); }
 
     public List<Task> listTasks() { return new ArrayList<Task>(tasks.values()); }

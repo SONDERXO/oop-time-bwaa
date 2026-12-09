@@ -39,11 +39,14 @@ public class GameManager {
     public TaskManager getTaskManager() { return taskManager; }
     public PlayerApi getPlayer() { return player; }
     public PetApi getPet() { return pet; }
+    public ScientistApi getScientist() { return scientist; }
+    public InventoryApi getInventory() { return inventory; }
 
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }
     public Goal getGoal(String goalId) { return goals.get(goalId); }
     public List<Goal> listGoals() { return new ArrayList<Goal>(goals.values()); }
     public void removeGoal(String goalId) { goals.remove(goalId); }
+    public void clearGoals() { goals.clear(); }
 
     public ActionResult completeTask(String taskId) { return completeTask(taskId, LocalDateTime.now()); }
 
