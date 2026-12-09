@@ -17,7 +17,7 @@ public class NavBar extends JPanel {
         for (int i = 0; i < names.length; i++) {
             final String n = names[i];
             JButton b = PixelAssets.navButton(n, i == 0);
-            b.addActionListener(e -> { setActive(n); listener.onNavigate(n); });
+            b.addActionListener(e -> { AudioManager.playClick(); setActive(n); listener.onNavigate(n); });
             buttons[i] = b;
             add(b);
         }

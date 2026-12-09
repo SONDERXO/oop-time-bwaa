@@ -2,9 +2,9 @@ package pet;
 
 /** The three severity levels of comedic consequences; each maps to a task difficulty. */
 public enum ConsequenceLevel {
-    EASY("easy", 5),
-    MEDIUM("medium", 10),
-    HARD("hard", 15);
+    EASY("easy", 8),
+    MEDIUM("medium", 12),
+    HARD("hard", 18);
 
     private final String difficulty;
     private final int happinessPenalty;

@@ -68,7 +68,7 @@ public class Member3IntegrationTests {
         check(game.completeTask(done.getTaskId(), now).coinsDelta == 60, "task and goal rewards");
         Task failed = game.getTaskManager().createTask("medium", "Quiz", "", now.minusMinutes(1));
         game.useItem("distraction");
-        check(game.processExpirations(now) && failed.isPenaltyApplied() && visuals.consequences == 0
+        check(game.processExpirations(now).contains(failed) && failed.isPenaltyApplied() && visuals.consequences == 0
                 && !inventory.owns("distraction"), "distraction prevents consequence and penalty");
         game.useItem("helmet");
         SettingsManager settings = new SettingsManager();
@@ -94,7 +94,7 @@ public class Member3IntegrationTests {
                 && !loaded.settings().isAutoSaveEnabled() && loaded.settings().getMusicVolume() == 24
                 && loaded.settings().getEffectsVolume() == 42, "settings restored");
         Task next = reopened.getTaskManager().createTask("medium", "Review", "", now.minusMinutes(1));
-        check(reopened.failTask(next.getTaskId(), now).happinessDelta == -5 && visuals.consequences == 1
+        check(reopened.failTask(next.getTaskId(), now).happinessDelta == -6 && visuals.consequences == 1
                 && !restored.owns("helmet"), "helmet halves the next penalty after reopening");
 
         Files.writeString(save, "{broken");

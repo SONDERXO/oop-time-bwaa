@@ -26,6 +26,8 @@ import ui.SettingsPanel;
 import ui.ShopPanel;
 import ui.TasksPanel;
 import ui.TopBar;
+import ui.AudioManager;
+import ui.CutsceneDialog;
 
 public class Main {
     public static void main(String[] args) {
@@ -120,22 +122,22 @@ public class Main {
                 frame.add(nav, BorderLayout.SOUTH);
 
                 // periodic expiration check (A05 hook) - also applies failure penalties via GameManager
-                final Timer expirationTimer = new Timer(15000, e -> {
-                    if (gm.processExpirations(LocalDateTime.now())) {
+                final Timer expirationTimer = new Timer(5000, e -> {
+                    if (!gm.processExpirations(LocalDateTime.now()).isEmpty()) {
                         tasksPanel.refresh();
                         goalsPanel.refresh();
                         onChange.run();
                     } else {
                         // keep time-sensitive UI fresh
                         topBar.refresh();
+                        home.repaint();
                     }
                 });
-                expirationTimer.start();
-
                 frame.addWindowListener(new WindowAdapter() {
                     @Override public void windowClosing(WindowEvent e) {
                         save.run();
                         expirationTimer.stop();
+                        AudioManager.closeMusic();
                         frame.dispose();
                     }
                 });
@@ -148,9 +150,18 @@ public class Main {
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
                 frame.setLocationRelativeTo(null);
+                AudioManager.setMusicVolume(settings.getMusicVolume());
+                AudioManager.setSfxVolume(settings.getEffectsVolume());
+                AudioManager.setSfxEnabled(settings.isSoundEffectsEnabled());
+                AudioManager.setMusicEnabled(settings.isMusicEnabled());
+                CutsceneDialog.showOnOpen(frame, gm);
                 frame.setVisible(true);
-                gm.processExpirations(LocalDateTime.now());
+                if (!gm.processExpirations(LocalDateTime.now()).isEmpty()) {
+                    tasksPanel.refresh();
+                    goalsPanel.refresh();
+                }
                 onChange.run();
+                expirationTimer.start();
             }
         });
     }

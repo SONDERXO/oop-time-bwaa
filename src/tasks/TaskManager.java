@@ -95,7 +95,6 @@ public class TaskManager {
 
     public List<Task> filterByStatus(String status) {
         TaskStatus wanted = TaskStatus.fromString(status);
-        checkExpirations(LocalDateTime.now());
         List<Task> result = new ArrayList<Task>();
         for (Task t : tasks.values()) {
             if (t.getStatus() == wanted) result.add(t);

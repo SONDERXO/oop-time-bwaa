@@ -1,10 +1,11 @@
 package storage;
 
 public final class SettingsManager {
+    static final int DEFAULT_MUSIC_VOLUME = 40;
     private boolean musicEnabled = true;
     private boolean soundEffectsEnabled = true;
     private boolean autoSaveEnabled = true;
-    private int musicVolume = 70;
+    private int musicVolume = DEFAULT_MUSIC_VOLUME;
     private int effectsVolume = 85;
 
     public boolean isMusicEnabled() { return musicEnabled; }

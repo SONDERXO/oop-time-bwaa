@@ -70,7 +70,7 @@ public final class PixelAssets {
         }
     }
 
-    private static InputStream openAsset(String path) throws IOException {
+    static InputStream openAsset(String path) throws IOException {
         InputStream bundled = PixelAssets.class.getResourceAsStream("/" + path);
         if (bundled != null) return bundled;
         Path file = Path.of(path);

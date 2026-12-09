@@ -19,9 +19,9 @@ public class ConsequenceTests {
         ok(ConsequenceLevel.fromDifficulty("easy") == ConsequenceLevel.EASY, "easy maps to EASY");
         ok(ConsequenceLevel.fromDifficulty("Medium") == ConsequenceLevel.MEDIUM, "case-insensitive medium");
         ok(ConsequenceLevel.fromDifficulty(" hard ") == ConsequenceLevel.HARD, "trimmed hard");
-        ok(ConsequenceLevel.EASY.getHappinessPenalty() == 5, "easy penalty 5");
-        ok(ConsequenceLevel.MEDIUM.getHappinessPenalty() == 10, "medium penalty 10");
-        ok(ConsequenceLevel.HARD.getHappinessPenalty() == 15, "hard penalty 15");
+        ok(ConsequenceLevel.EASY.getHappinessPenalty() == 8, "easy penalty 8");
+        ok(ConsequenceLevel.MEDIUM.getHappinessPenalty() == 12, "medium penalty 12");
+        ok(ConsequenceLevel.HARD.getHappinessPenalty() == 18, "hard penalty 18");
 
         boolean bad = false;
         try { ConsequenceLevel.fromDifficulty("impossible"); } catch (IllegalArgumentException ex) { bad = true; }

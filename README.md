@@ -1,27 +1,38 @@
-# OOP Time Bwaa
+# Task or Trouble
 
-To-do list game with a pet mechanic, reward system, and shop system (Java).
+A Java Swing pixel-art productivity game where finishing tasks keeps your hamster happy and powers the scientist's lab. Miss deadlines and your hamster gets punished.
+
+## Screenshots
+
+### Home
+![Home screen](docs/screenshots/home.png)
+
+### Opening Cutscene
+![Cutscene](docs/screenshots/cutscene.png)
+
+### Tasks
+![Tasks screen](docs/screenshots/tasks.png)
+
+### Goals
+![Goals screen](docs/screenshots/goals.png)
+
+### Shop
+![Shop screen](docs/screenshots/shop.png)
+
+## Features
+- **Task system:** create tasks with difficulty, due date/time, and optional goal link
+- **Goals:** group tasks and earn a one-time bonus when all linked tasks are complete
+- **Pet system:** hamster happiness/mood, pet/play interactions with cooldowns
+- **Consequences & rewards:** missed tasks apply happiness penalties with visual/SFX feedback; completed tasks reward coins/happiness
+- **Shop & inventory:** buy and equip cosmetic/utility items
+- **Opening cutscene:** plays on app open with pet naming/start flow
+- **Pixel-art UI:** Press Start 2P font, chiptune-style music/SFX, settings controls
 
 ## Tech stack
-- Language: Java (JDK 17+)
-- GUI: Swing (standard library)
-- Storage: local JSON with migration from earlier Swing saves
-
-This matches the OOP course requirements (encapsulation, inheritance, polymorphism, abstraction) and runs with no external dependencies.
-
-## Project structure
-- `src/core` - shared game coordination (`GameManager`, placeholder APIs)
-- `src/tasks` - task models and task management (Member 1)
-- `src/goals` - goal models (Member 1)
-- `src/pet` - pet system (Member 2)
-- `src/scientist` - scientist/dialogue (Member 2)
-- `src/shop` - shop system (Member 3)
-- `src/inventory` - inventory system (Member 3)
-- `src/storage` - save/load (Member 3)
-- `src/ui` - UI screens (Swing)
-- `assets` - game assets
-- `tests` - automated tests
-- `docs` - documentation (UML, etc.)
+- **Language:** Java (JDK 17+)
+- **UI:** Swing (standard library, no external dependencies)
+- **Storage:** local JSON with migration from earlier Swing saves
+- **Audio:** Java Sound and bundled WAV assets
 
 ## Build & run (PowerShell)
 ```powershell
@@ -42,14 +53,9 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package-wind
 Open `TaskOrTrouble.exe` inside the printed release folder. Copy the full application folder to move the game to another Windows computer. The application image includes its Java runtime, game assets, and asset credits.
 
 ## Run tests
-```powershell
-javac -d out -cp out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName })
-javac -d out -cp out tests/TaskSystemTests.java
-java -cp out TaskSystemTests
-```
-
 Run every suite (from the repository root, so `assets/` resolves):
 ```powershell
+javac -d out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName })
 javac -d out -cp out (Get-ChildItem tests -Filter *.java | ForEach-Object { $_.FullName })
 foreach ($t in 'TaskSystemTests','PetSystemTests','ConsequenceTests','InteractionTests','HomePanelTests','Member3IntegrationTests') { java -Djava.awt.headless=true -cp out $t }
 ```
@@ -62,3 +68,5 @@ py -3 tools/sprites/hamster.py        # hamster moods and blink frames
 py -3 tools/sprites/consequences.py   # consequence and reward overlays
 py -3 tools/sprites/lab.py            # laboratory art
 ```
+
+See the [asset credits](ASSET_CREDITS.md) and [asset conventions](docs/ASSET_CONVENTIONS.md) for license and naming details.

@@ -53,7 +53,8 @@ final class LegacySave {
                 "equipped", fields("HAT", nullable(saved, "equippedHat"), "GLASSES", nullable(saved, "equippedGlasses"),
                         "DECOR", nullable(saved, "equippedDecor")),
                 "activeProtection", nullable(saved, "activeProtectionId"),
-                "settings", fields("music", true, "soundEffects", true, "autoSave", true, "musicVolume", 70, "effectsVolume", 85));
+                "settings", fields("music", true, "soundEffects", true, "autoSave", true,
+                        "musicVolume", SettingsManager.DEFAULT_MUSIC_VOLUME, "effectsVolume", 85));
     }
 
     private static int count(Properties saved, String key) {

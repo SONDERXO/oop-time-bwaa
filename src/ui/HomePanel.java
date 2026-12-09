@@ -6,6 +6,9 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import javax.swing.*;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
 import core.ActionResult;
 import core.GameManager;
@@ -55,14 +58,28 @@ public class HomePanel extends JPanel {
     private final JLabel glassesLabel = new JLabel();
     private final JLabel effectLabel = new JLabel();
     private final JLabel rewardLabel = new JLabel();
+    private final JPanel punishFlash = new JPanel() {
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(getBackground());
+            g2.fillRect(0, 0, getWidth(), getHeight());
+            // subtle vignette/border for a cleaner "hit" feel
+            g2.setColor(new Color(120, 0, 0, Math.min(120, getBackground().getAlpha() + 40)));
+            g2.setStroke(new BasicStroke(10f));
+            g2.drawRect(5, 5, Math.max(0, getWidth()-10), Math.max(0, getHeight()-10));
+            g2.dispose();
+        }
+    };
+    private final javax.swing.Timer punishFlashTimer;
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
-    private final JLabel bubbleText = new JLabel();
+    private final JTextPane bubbleText = new JTextPane();
     private final JPanel bubble;
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
     private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
-    private final JLabel feedback = new JLabel("<html>Click Bwaa or use PET/PLAY to cheer them up.</html>");
+    private final JTextPane feedback = new JTextPane();
+    private final JPanel feedbackWrap = new JPanel(new GridBagLayout());
     private final Petting petting = new Petting();
     private final Playing playing = new Playing();
     private final javax.swing.Timer effectTimer;
@@ -71,6 +88,7 @@ public class HomePanel extends JPanel {
     private final javax.swing.Timer animTimer;
     private final java.util.Map<String, ImageIcon> iconCache = new java.util.HashMap<String, ImageIcon>();
     private final java.util.Random random = new java.util.Random();
+    private boolean suppressRewardSfx;
 
     // idle animation state
     private String moodKey = "happy";
@@ -96,19 +114,29 @@ public class HomePanel extends JPanel {
         pointer = new JPanel();
         pointer.setBackground(new Color(0xF4F4FA));
         pointer.setBorder(BorderFactory.createMatteBorder(0, 4, 4, 4, PixelAssets.OUTLINE));
-        pointer.setBounds(1040, 182, 28, 22);
+        pointer.setBounds(1068, 188, 24, 18);
         add(pointer);
 
-        bubble = new JPanel(new BorderLayout());
+        bubble = new JPanel(new GridBagLayout());
         bubble.setBackground(new Color(0xF4F4FA));
         bubble.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4), BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-        bubble.setBounds(920, 96, 300, 90);
+                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4), BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        bubble.setBounds(900, 74, 340, 118);
         bubbleText.setForeground(PixelAssets.NAVY);
-        bubbleText.setFont(PixelAssets.FONT_10);
-        bubbleText.setText("<html>Excellent! My machine lives another day!</html>");
-        bubble.add(bubbleText, BorderLayout.CENTER);
+        bubbleText.setFont(PixelAssets.FONT_12);
+        bubbleText.setOpaque(false);
+        bubbleText.setEditable(false);
+        bubbleText.setFocusable(false);
+        bubbleText.setBorder(BorderFactory.createEmptyBorder());
+        bubbleText.setHighlighter(null);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0; gbc.gridy = 0;
+        gbc.weightx = 1; gbc.weighty = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.CENTER;
+        bubble.add(bubbleText, gbc);
         add(bubble);
+        setBubbleText("Excellent! My machine lives another day!");
 
         scientistLabel.setBounds(1000, 260, 144, 208); // 18x26 sprite at 8x, standing on the floor line
         add(scientistLabel);
@@ -119,10 +147,22 @@ public class HomePanel extends JPanel {
         playButton.setToolTipText("Play with Bwaa for +4 happiness (5 min cooldown)");
         add(petButton);
         add(playButton);
-        feedback.setFont(PixelAssets.FONT_9);
-        feedback.setForeground(PixelAssets.MIST);
-        feedback.setBounds(664, 484, 580, 52);
-        add(feedback);
+
+        feedbackWrap.setOpaque(false);
+        feedbackWrap.setBounds(664, 488, 560, 44); // same vertical band as buttons
+        feedback.setOpaque(false);
+        feedback.setEditable(false);
+        feedback.setFocusable(false);
+        feedback.setBorder(BorderFactory.createEmptyBorder());
+        feedback.setHighlighter(null);
+        GridBagConstraints fgc = new GridBagConstraints();
+        fgc.gridx = 0; fgc.gridy = 0;
+        fgc.weightx = 1; fgc.weighty = 1;
+        fgc.fill = GridBagConstraints.HORIZONTAL;
+        fgc.anchor = GridBagConstraints.CENTER;
+        feedbackWrap.add(feedback, fgc);
+        add(feedbackWrap);
+        setFeedbackText("Click Bwaa or use PET/PLAY to cheer them up.", PixelAssets.MIST);
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
         add(enclosureFrontLabel);
@@ -131,6 +171,12 @@ public class HomePanel extends JPanel {
         effectLabel.setBounds(HAM_X - EFFECT_PAD * HAMSTER_SCALE, HAM_Y - EFFECT_PAD * HAMSTER_SCALE, 252, 266);
         effectLabel.setVisible(false);
         add(effectLabel);
+
+        punishFlash.setOpaque(false);
+        punishFlash.setBackground(new Color(220, 40, 40, 0));
+        punishFlash.setBounds(0, 0, W, H);
+        punishFlash.setVisible(false);
+        add(punishFlash, 0);
         add(glassesLabel);
         add(hatLabel);
         hamsterLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -165,6 +211,8 @@ public class HomePanel extends JPanel {
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
         rewardTimer.setRepeats(false);
+        punishFlashTimer = new javax.swing.Timer(35, null);
+        punishFlashTimer.setRepeats(true);
         animTimer = new javax.swing.Timer(60, e -> advanceAnimation(System.currentTimeMillis()));
 
         refresh();
@@ -196,7 +244,7 @@ public class HomePanel extends JPanel {
             else if (msg.contains("no") || msg.contains("failure") || msg.contains("yikes") || msg.contains("not amused")) smood = "frustrated";
         }
         setIcon(scientistLabel, PixelAssets.scientistSpriteFor(smood), 8);
-        if (sci != null) bubbleText.setText("<html>" + escape(sci.getLastMessage()) + "</html>");
+        if (sci != null) setBubbleText(sci.getLastMessage());
 
         // equipped items from the inventory, placed to fit the 14x15 hamster
         Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
@@ -232,12 +280,16 @@ public class HomePanel extends JPanel {
         punished = true;
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        feedback.setText("<html>" + escape(consequence.getName().toUpperCase() + "! " + consequence.getDescription()) + "</html>");
+        AudioManager.playPunish();
+        triggerPunishFlash();
+        setFeedbackText(consequence.getName().toUpperCase() + "! " + consequence.getDescription(), PixelAssets.ORANGE);
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
     public void showReward() {
         BufferedImage overlay = PixelAssets.image("assets/pet/effects/reward_overlay.png");
+        if (!suppressRewardSfx) AudioManager.playComplete();
+        suppressRewardSfx = false;
         if (overlay == null) return;
         rewardLabel.setIcon(iconFor("assets/pet/effects/reward_overlay.png", HAMSTER_SCALE));
         rewardLabel.setVisible(true);
@@ -299,13 +351,15 @@ public class HomePanel extends JPanel {
         if (pet == null) return;
         ActionResult result = interaction.perform(pet);
         if (result.success) {
+            AudioManager.playSfx("pet");
+            suppressRewardSfx = true;
             showReward();
             shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
-            feedback.setText("<html><span style='color:#A6D854'>" + escape(interaction.getName().toUpperCase() + "! ") + "</span>" + escape(result.message + gain) + "</html>");
-            bubbleText.setText("<html>" + escape(result.message) + "</html>");
+            setFeedbackText(interaction.getName().toUpperCase() + "! " + result.message + gain, PixelAssets.LIME);
+            setBubbleText(result.message);
         } else {
-            feedback.setText("<html><span style='color:#FFD166'>" + escape(result.message) + "</span></html>");
+            setFeedbackText(result.message, PixelAssets.YELLOW);
         }
         if (result.success) onChange.run();
         else updateButtons();
@@ -346,12 +400,41 @@ public class HomePanel extends JPanel {
         animTimer.stop();
         effectTimer.stop();
         rewardTimer.stop();
+        punishFlashTimer.stop();
         super.removeNotify();
     }
 
     private void setEquipmentIcon(JLabel label, String id, int size) {
         BufferedImage image = PixelAssets.image(PixelAssets.itemPath(Shop.findItem(id)));
         if (image != null) label.setIcon(new ImageIcon(PixelAssets.scaleNearest(image, size, size)));
+    }
+
+    private void setBubbleText(String text) {
+        String safe = text == null ? "" : text.trim();
+        bubbleText.setText(safe);
+        StyledDocument doc = bubbleText.getStyledDocument();
+        SimpleAttributeSet center = new SimpleAttributeSet();
+        StyleConstants.setAlignment(center, StyleConstants.ALIGN_CENTER);
+        StyleConstants.setLineSpacing(center, 0.15f);
+        StyleConstants.setFontFamily(center, PixelAssets.loadFont(12f).getFamily());
+        StyleConstants.setFontSize(center, PixelAssets.loadFont(12f).getSize());
+        doc.setParagraphAttributes(0, doc.getLength(), center, false);
+        bubbleText.setFont(PixelAssets.loadFont(12f));
+        bubbleText.setForeground(PixelAssets.NAVY);
+    }
+
+    private void setFeedbackText(String text, Color color) {
+        String safe = text == null ? "" : text.trim();
+        feedback.setText(safe);
+        StyledDocument doc = feedback.getStyledDocument();
+        SimpleAttributeSet left = new SimpleAttributeSet();
+        StyleConstants.setAlignment(left, StyleConstants.ALIGN_LEFT);
+        StyleConstants.setLineSpacing(left, 0.15f);
+        StyleConstants.setFontFamily(left, PixelAssets.loadFont(10f).getFamily());
+        StyleConstants.setFontSize(left, PixelAssets.loadFont(10f).getSize());
+        doc.setParagraphAttributes(0, doc.getLength(), left, false);
+        feedback.setFont(PixelAssets.loadFont(10f));
+        feedback.setForeground(color);
     }
 
     /** Nearest-neighbour scaled icon, cached so animation frames are cheap. */
@@ -364,6 +447,32 @@ public class HomePanel extends JPanel {
         icon = new ImageIcon(PixelAssets.scaleNearest(img, img.getWidth() * scale, img.getHeight() * scale));
         iconCache.put(key, icon);
         return icon;
+    }
+
+    private void triggerPunishFlash() {
+        final long start = System.currentTimeMillis();
+        final int duration = 420;
+        punishFlash.setVisible(true);
+        punishFlashTimer.stop();
+        for (java.awt.event.ActionListener al : punishFlashTimer.getActionListeners()) punishFlashTimer.removeActionListener(al);
+        punishFlashTimer.addActionListener(e -> {
+            float t = (System.currentTimeMillis() - start) / (float) duration;
+            if (t >= 1f) {
+                punishFlash.setBackground(new Color(220, 40, 40, 0));
+                punishFlash.setVisible(false);
+                punishFlash.repaint();
+                punishFlashTimer.stop();
+                return;
+            }
+            // quick rise then smooth fade (feels like an impact flash)
+            float alpha;
+            if (t < 0.2f) alpha = t / 0.2f;
+            else alpha = 1f - ((t - 0.2f) / 0.8f);
+            int a = Math.max(0, Math.min(90, Math.round(alpha * 90)));
+            punishFlash.setBackground(new Color(220, 40, 40, a));
+            punishFlash.repaint();
+        });
+        punishFlashTimer.start();
     }
 
     private String escape(String s) {

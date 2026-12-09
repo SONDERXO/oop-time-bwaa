@@ -8,4 +8,18 @@
 | `assets/items/{coin,snack,favorite_food,protective_helmet,scientist_distraction,top_hat,sunglasses,rubber_duck,pet_bed}.png` and `assets/sprites/*.png` | Project design handoff by Nythan John Rivera. The matching originals are under `handoff/assets/`. | The checked-in handoff identifies these as original designs. The individual illustrators and separate license terms are undocumented. |
 | `assets/items/{bow-tie,exercise-wheel,greenhouse-lab,lab-goggles,midnight-lab,potted-sprout,sleeping-pod,star-crown}.png` | Cyprianne Morilloe, with Codex-assisted pixel drawing code. The source is the Member 3 shop and storage branch. | Project artwork. The OpenAI Terms of Use assign ownership of output to the user as between OpenAI and the user, to the extent permitted by applicable law. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/) |
 
-The Windows build includes this file and the font license. Gameplay audio is tracked separately in [B19](https://github.com/SONDERXO/oop-time-bwaa/issues/42). Add the source, creator, and license of each audio asset when it is integrated.
+| `assets/cutscenes/*.png` | Project cutscene pixel art from the opening cutscene implementation | Project artwork. |
+
+## Audio (in-game SFX/BGM)
+The following audio files were generated for this project (original chiptune-style synth, no third-party samples):
+- `assets/audio/bgm.wav` — original generated background loop
+- `assets/audio/click.wav` — original generated SFX
+- `assets/audio/complete.wav` — original generated SFX
+- `assets/audio/buy.wav` — original generated SFX
+- `assets/audio/fail.wav` — original generated SFX
+- `assets/audio/pet.wav` — original generated SFX
+- `assets/audio/punish.wav` — original generated SFX
+
+License: project-original assets (may be used within this repository/project). If replaced with external audio, update this file with source + license.
+
+The Windows build includes this file and the font license. See the [asset conventions](docs/ASSET_CONVENTIONS.md) for naming and scaling.

@@ -24,16 +24,34 @@ public class SettingsPanel extends JPanel {
         box.add(title);
 
         int y = 70;
-        addToggleRow(box, "MUSIC", settings.isMusicEnabled(), settings::setMusicEnabled, onChange, y); y += 56;
-        addSliderRow(box, "MUSIC VOLUME", settings.getMusicVolume(), settings::setMusicVolume, onChange, y); y += 56;
-        addToggleRow(box, "SOUND EFFECTS", settings.isSoundEffectsEnabled(), settings::setSoundEffectsEnabled, onChange, y); y += 56;
-        addSliderRow(box, "EFFECTS VOLUME", settings.getEffectsVolume(), settings::setEffectsVolume, onChange, y); y += 56;
+        addToggleRow(box, "MUSIC", settings.isMusicEnabled(), enabled -> {
+            settings.setMusicEnabled(enabled);
+            AudioManager.setMusicEnabled(enabled);
+        }, onChange, y); y += 56;
+        addSliderRow(box, "MUSIC VOLUME", settings.getMusicVolume(), volume -> {
+            settings.setMusicVolume(volume);
+            AudioManager.setMusicVolume(volume);
+        }, onChange, y); y += 56;
+        addToggleRow(box, "SOUND EFFECTS", settings.isSoundEffectsEnabled(), enabled -> {
+            settings.setSoundEffectsEnabled(enabled);
+            AudioManager.setSfxEnabled(enabled);
+        }, onChange, y); y += 56;
+        addSliderRow(box, "EFFECTS VOLUME", settings.getEffectsVolume(), volume -> {
+            settings.setEffectsVolume(volume);
+            AudioManager.setSfxVolume(volume);
+        }, onChange, y); y += 56;
         addToggleRow(box, "AUTO-SAVE", settings.isAutoSaveEnabled(), settings::setAutoSaveEnabled, onChange, y); y += 56;
 
-        JLabel note = new JLabel("<html>Progress and settings are saved when you close the game. Auto-save also saves during play.</html>");
+        JTextArea note = new JTextArea("Progress and settings are saved when you close the game. Auto-save also saves during play.");
         note.setFont(PixelAssets.FONT_9);
         note.setForeground(PixelAssets.MIST);
-        note.setBounds(28, y + 10, 640, 40);
+        note.setOpaque(false);
+        note.setEditable(false);
+        note.setFocusable(false);
+        note.setLineWrap(true);
+        note.setWrapStyleWord(true);
+        note.setBorder(BorderFactory.createEmptyBorder());
+        note.setBounds(28, y + 10, 640, 44);
         box.add(note);
     }
 
@@ -69,6 +87,7 @@ public class SettingsPanel extends JPanel {
             styleSwitch(sw);
             onOff.setText(enabled ? "ON" : "OFF");
             onOff.setForeground(enabled ? PixelAssets.LIME : PixelAssets.MIST);
+            if (enabled) AudioManager.playClick();
             onChange.run();
         });
         row.add(sw);

@@ -13,5 +13,5 @@ public class HardTask extends Task {
     @Override public String getDifficulty() { return "hard"; }
     @Override public int coinReward() { return 50; }
     @Override public int happinessReward() { return 15; }
-    @Override public int happinessPenalty() { return 15; }
+    @Override public int happinessPenalty() { return 18; }
 }

@@ -6,9 +6,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Predicate;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
+import ui.AudioManager;
 
 public class SwingPersistenceTests {
     public static void main(String[] args) throws Exception {
@@ -18,6 +21,7 @@ public class SwingPersistenceTests {
         Path save = home.resolve(".task-or-trouble/game.json");
         try {
             Main.main(new String[0]);
+            finishCutscene("Bwaa", "Hopper");
             SwingUtilities.invokeAndWait(() -> {
                 JFrame frame = gameWindow();
                 openSettings(frame);
@@ -26,14 +30,17 @@ public class SwingPersistenceTests {
                 if (!soundEffects.isSelected() || !autoSave.isSelected()) throw new AssertionError("Fresh game defaults");
                 autoSave.doClick();
                 soundEffects.doClick();
+                if (AudioManager.isSfxEnabled()) throw new AssertionError("Sound effects should switch off immediately");
                 close(frame);
             });
             if (!Files.isRegularFile(save)) throw new AssertionError("Close should write a save");
             Main.main(new String[0]);
+            finishCutscene("Hopper", "Hopper");
             SwingUtilities.invokeAndWait(() -> {
                 JFrame frame = gameWindow();
                 openSettings(frame);
-                if (setting(frame, "SOUND EFFECTS").isSelected() || setting(frame, "AUTO-SAVE").isSelected()) {
+                if (setting(frame, "SOUND EFFECTS").isSelected() || setting(frame, "AUTO-SAVE").isSelected()
+                        || AudioManager.isSfxEnabled()) {
                     throw new AssertionError("Reopened game should restore both settings");
                 }
                 close(frame);
@@ -43,6 +50,7 @@ public class SwingPersistenceTests {
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) {
                     if (window.isShowing() && window instanceof JFrame frame) close(frame);
+                    if (window.isShowing() && window instanceof JDialog dialog) dialog.dispose();
                 }
             });
             System.setProperty("user.home", originalHome);
@@ -50,6 +58,26 @@ public class SwingPersistenceTests {
             Files.deleteIfExists(save.getParent());
             Files.delete(home);
         }
+    }
+
+    private static void finishCutscene(String expectedName, String name) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (Window window : Window.getWindows()) {
+                if (!(window instanceof JDialog dialog) || !dialog.isShowing()) continue;
+                JButton next = find(dialog, JButton.class, button -> button.getText().startsWith("NEXT"));
+                if (next == null) throw new AssertionError("Cutscene next button is missing");
+                for (int scene = 0; scene < 3; scene++) next.doClick();
+                JTextField petName = find(dialog, JTextField.class, Component::isShowing);
+                if (petName == null || !expectedName.equals(petName.getText())) {
+                    throw new AssertionError("Cutscene should show the current pet name");
+                }
+                petName.setText(name);
+                if (!"START GAME".equals(next.getText())) throw new AssertionError("Cutscene did not reach the final scene");
+                next.doClick();
+                return;
+            }
+            throw new AssertionError("Opening cutscene is missing");
+        });
     }
 
     private static JFrame gameWindow() {

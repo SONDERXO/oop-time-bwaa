@@ -52,23 +52,28 @@ public class GameManager {
         return item.apply(owned, pet);
     }
 
-    public boolean processExpirations(LocalDateTime now) {
-        taskManager.checkExpirations(now);
-        boolean changed = false;
-        for (Task task : taskManager.listTasks()) {
-            if (task.isFailed() && !task.isPenaltyApplied()) {
-                failTask(task.getTaskId(), now);
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }
     public Goal getGoal(String goalId) { return goals.get(goalId); }
     public List<Goal> listGoals() { return new ArrayList<Goal>(goals.values()); }
     public void removeGoal(String goalId) { goals.remove(goalId); }
     public void clearGoals() { goals.clear(); }
+
+    /** Marks expired tasks as failed and applies their penalties/consequences once. */
+    public List<Task> processExpirations(LocalDateTime now) {
+        if (now == null) now = LocalDateTime.now();
+        List<Task> newlyFailed = taskManager.checkExpirations(now);
+        for (Task t : newlyFailed) {
+            failTask(t.getTaskId(), now);
+        }
+        // Also catch any tasks that were marked failed elsewhere but never penalized.
+        for (Task t : taskManager.listTasks()) {
+            if (t.getStatus() == TaskStatus.FAILED && !t.isPenaltyApplied()) {
+                failTask(t.getTaskId(), now);
+                if (!newlyFailed.contains(t)) newlyFailed.add(t);
+            }
+        }
+        return newlyFailed;
+    }
 
     public ActionResult completeTask(String taskId) { return completeTask(taskId, LocalDateTime.now()); }
 
@@ -107,6 +112,7 @@ public class GameManager {
                     pet.restoreHappiness(GOAL_BONUS_HAPPINESS);
                     coins += GOAL_BONUS_COINS;
                     happiness += GOAL_BONUS_HAPPINESS;
+                    scientist.onGoalCompleted(goal);
                     bonusMsg = " Goal bonus awarded.";
                 }
             }
