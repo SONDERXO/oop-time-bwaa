@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 import goals.Goal;
+import inventory.Inventory;
+import shop.Shop;
 import tasks.Task;
 import tasks.TaskManager;
 import tasks.TaskStatus;
@@ -21,10 +23,15 @@ public class GameManager {
     private final ScientistApi scientist;
     private final InventoryApi inventory;
     private final VisualSystemApi visualSystem;
+    private final Shop shop;
     private final Map<String, Goal> goals = new LinkedHashMap<String, Goal>();
 
     public GameManager() {
-        this(new TaskManager(), new PlaceholderPlayer(), new PlaceholderPet(), new PlaceholderScientist(), new PlaceholderInventory(), new PlaceholderVisualSystem());
+        this(new Player(), new PlaceholderPet(), new PlaceholderScientist(), new PlaceholderVisualSystem());
+    }
+
+    public GameManager(Player player, PetApi pet, ScientistApi scientist, VisualSystemApi visualSystem) {
+        this(new TaskManager(), player, pet, scientist, player.getInventory(), visualSystem);
     }
 
     public GameManager(TaskManager taskManager, PlayerApi player, PetApi pet, ScientistApi scientist, InventoryApi inventory, VisualSystemApi visualSystem) {
@@ -34,11 +41,31 @@ public class GameManager {
         this.scientist = scientist;
         this.inventory = inventory;
         this.visualSystem = visualSystem;
+        this.shop = player instanceof Player realPlayer && inventory == realPlayer.getInventory()
+                ? new Shop(realPlayer) : null;
     }
 
     public TaskManager getTaskManager() { return taskManager; }
     public PlayerApi getPlayer() { return player; }
     public PetApi getPet() { return pet; }
+    public InventoryApi getInventory() { return inventory; }
+    public Shop getShop() { return shop; }
+
+    public ActionResult useItem(String itemId) {
+        if (inventory instanceof Inventory items) return items.useItem(itemId, pet);
+        return ActionResult.fail("Inventory is unavailable.");
+    }
+
+    public boolean processExpiredTasks(LocalDateTime now) {
+        boolean changed = false;
+        for (Task task : taskManager.listTasks()) {
+            if ((task.getStatus() == TaskStatus.ACTIVE && task.isExpired(now))
+                    || (task.isFailed() && !task.isPenaltyApplied())) {
+                changed |= failTask(task.getTaskId(), now).success;
+            }
+        }
+        return changed;
+    }
 
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }
     public Goal getGoal(String goalId) { return goals.get(goalId); }
@@ -109,20 +136,23 @@ public class GameManager {
 
         int happinessDelta = 0;
         boolean triggered = false;
+        String msg = "Task already failed; no repeated penalty.";
         if (task.applyPenalty()) {
-            triggered = true;
             int penalty = task.happinessPenalty();
             double mitigation = 1.0;
             try { mitigation = inventory.mitigationForNextPenalty(); } catch (Exception ignored) { mitigation = 1.0; }
             int applied = (int) Math.round(penalty * mitigation);
-            pet.applyPenalty(applied);
-            happinessDelta = -applied;
+            if (mitigation == 0.0) {
+                msg = "Task failed. Scientist Distraction prevented the consequence.";
+            } else {
+                pet.applyPenalty(applied);
+                happinessDelta = -applied;
+                scientist.onTaskFailed(task);
+                visualSystem.playConsequence(task.getDifficulty());
+                triggered = true;
+                msg = "Task failed.";
+            }
         }
-
-        scientist.onTaskFailed(task);
-        if (triggered) visualSystem.playConsequence(task.getDifficulty());
-
-        String msg = triggered ? "Task failed." : "Task already failed; no repeated penalty.";
         return new ActionResult(true, msg, 0, happinessDelta, triggered);
     }
 }

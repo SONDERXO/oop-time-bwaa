@@ -115,7 +115,7 @@ public class TaskManagementPanel extends JPanel {
     }
 
     public void refreshList() {
-        gm.getTaskManager().checkExpirations(LocalDateTime.now());
+        if (gm.processExpiredTasks(LocalDateTime.now()) && onChange != null) onChange.run();
         model.setRowCount(0);
         String filter = String.valueOf(filterBox.getSelectedItem());
         List<Task> tasks = "all".equals(filter) ? gm.getTaskManager().listTasks() : gm.getTaskManager().filterByStatus(filter);

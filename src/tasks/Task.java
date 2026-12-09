@@ -2,6 +2,7 @@ package tasks;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.Objects;
 
 public abstract class Task {
     private final String taskId;
@@ -15,15 +16,22 @@ public abstract class Task {
     private boolean penaltyApplied;
 
     protected Task(String name, String description, LocalDateTime deadline, String goalId) {
-        this.taskId = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString(), name, description, deadline, goalId, TaskStatus.ACTIVE, false, false);
+    }
+
+    protected Task(String taskId, String name, String description, LocalDateTime deadline, String goalId,
+                   TaskStatus status, boolean rewardClaimed, boolean penaltyApplied) {
+        if (taskId == null || taskId.isBlank()) throw new IllegalArgumentException("Task ID is required.");
+        Objects.requireNonNull(status);
+        this.taskId = taskId;
         setName(name);
         setDescription(description);
         setDeadline(deadline);
         this.goalId = goalId;
-        this.completed = false;
-        this.failed = false;
-        this.rewardClaimed = false;
-        this.penaltyApplied = false;
+        this.completed = status == TaskStatus.COMPLETED;
+        this.failed = status == TaskStatus.FAILED;
+        this.rewardClaimed = rewardClaimed;
+        this.penaltyApplied = penaltyApplied;
     }
 
     public String getTaskId() { return taskId; }

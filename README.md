@@ -5,7 +5,7 @@ To-do list game with a pet mechanic, reward system, and shop system (Java).
 ## Tech stack
 - Language: Java (JDK 17+)
 - GUI: Swing (standard library)
-- Storage (planned): JSON
+- Storage: Local JSON save
 
 This matches the OOP course requirements (encapsulation, inheritance, polymorphism, abstraction) and runs with no external dependencies.
 
@@ -29,9 +29,20 @@ javac -d out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.Fu
 java -cp out Main
 ```
 
+Run from the repository root so the app can find the shop icons. Progress saves on normal window close and loads on startup from `~/.task-or-trouble/game.json`. If a save is unreadable, the app starts a fresh game and backs up the original before saving.
+
 ## Run tests
 ```powershell
 javac -d out -cp out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName })
-javac -d out -cp out tests/TaskSystemTests.java
+javac -d out -cp out (Get-ChildItem tests -Filter *.java | ForEach-Object { $_.FullName })
 java -cp out TaskSystemTests
+java -Djava.awt.headless=true -cp out Member3Tests
 ```
+
+## Member 3 integration
+
+- Task rewards use `core.Player`. Read the balance through `PlayerApi.getCoins()` and spend through `Shop.purchaseItem(itemId)`.
+- Call `GameManager.useItem(itemId)` to apply an item to the game's current pet. For the real pet, construct `GameManager` with the real `PetApi` implementation, player, scientist, and visual system. Pass a fresh-game factory to `LoadManager.loadGame(factory)` to use those same implementations on startup.
+- Read active protection with `Inventory.getActiveProtection()`. `GameManager.failTask` consumes it once when it handles a penalty. The helmet halves happiness loss, and Scientist Distraction skips both the loss and the consequence.
+- The lab can read `Inventory.getEquippedItems()` by `ACCESSORY`, `FURNITURE`, and `BACKGROUND`. Equipment uses stable catalog IDs that match the icon filenames.
+- Audio playback can read `SettingsManager.isMusicEnabled()` and `isSoundEffectsEnabled()` from the settings instance returned by `LoadManager`. The Settings tab and save manager share that instance.
