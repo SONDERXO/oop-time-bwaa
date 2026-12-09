@@ -22,6 +22,7 @@ import ui.ShopPanel;
 import ui.TasksPanel;
 import ui.TopBar;
 import ui.AudioManager;
+import ui.CutsceneDialog;
 
 public class Main {
     public static void main(String[] args) {
@@ -130,11 +131,13 @@ public class Main {
                 }
 
                 onChange.run();
-                AudioManager.startMusic();
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
                 frame.setLocationRelativeTo(null);
+                CutsceneDialog.showIfNeeded(frame, gm, saveFile);
+                AudioManager.startMusic();
                 frame.setVisible(true);
+                // visibility handled after cutscene
             }
         });
     }

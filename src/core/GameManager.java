@@ -86,6 +86,7 @@ public class GameManager {
                     pet.restoreHappiness(GOAL_BONUS_HAPPINESS);
                     coins += GOAL_BONUS_COINS;
                     happiness += GOAL_BONUS_HAPPINESS;
+                    scientist.onGoalCompleted(goal);
                     bonusMsg = " Goal bonus awarded.";
                 }
             }
