@@ -40,3 +40,11 @@ One transparent effect layer per consequence in `ConsequenceCatalog`, in `assets
 - Preview of all nine: `docs/design/hamster_consequences_preview.png`.
 - Regenerate with `py -3 tools/sprites/consequences.py`.
 - These are original designs (no team reference existed), in the same palette plus water blue, slime green, magic purple and smoke grey. `temporary_transformation` is shown as magic sparkles; a full transformed sprite can be added if the team wants one.
+
+## Idle animation and effects (B16)
+Implemented in `HomePanel.advanceAnimation` (60 ms timer):
+- **Bounce:** the hamster moves up one sprite pixel (14 px) every 800 ms. A sulking pet stays still.
+- **Blink:** every 3.6 to 5 s the eyes close for 170 ms using `hamster_<mood>_blink.png` (happy, normal, grumpy; sulking eyes are already closed).
+- **Shake:** when a consequence hits, the hamster and its overlay jitter for 0.7 s, then the effect stays for 3.5 s.
+- **Reward:** completing a task shows `assets/pet/effects/reward_overlay.png` (hearts and sparkles) for 1.6 s, via `HomeVisuals.playRewardAnimation`.
+- Hat, sunglasses and overlays move with the hamster. Regenerate art with `py -3 tools/sprites/hamster.py` and `py -3 tools/sprites/consequences.py`.

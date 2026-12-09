@@ -40,6 +40,10 @@ public class HomePanelTests {
         for (String f : new String[] {"lab_background", "power_machine_off", "power_machine_on", "enclosure_back", "enclosure_front"}) {
             ok(PixelAssets.image("assets/lab/" + f + ".png") != null, "lab asset exists: " + f);
         }
+        for (String mood : new String[] {"happy", "normal", "grumpy"}) {
+            ok(PixelAssets.image("assets/pet/hamster_" + mood + "_blink.png") != null, "blink frame exists for " + mood);
+        }
+        ok(PixelAssets.image("assets/pet/effects/reward_overlay.png") != null, "reward overlay exists");
         BufferedImage bg = PixelAssets.image("assets/lab/lab_background.png");
         ok(bg != null && bg.getWidth() == 320 && bg.getHeight() == 138, "lab background is 320x138 (1280x552 at 4x)");
 
@@ -70,6 +74,28 @@ public class HomePanelTests {
             rendered = false;
         }
         ok(rendered, "HomePanel renders in every mood and with every consequence");
+
+        // idle animation: step through ten simulated seconds in every mood, with a reward and a consequence mid-way
+        boolean animated = true;
+        try {
+            long t = 1000000L;
+            for (int happiness : new int[] {100, 60, 30, 5}) {
+                hamster.setHappiness(happiness);
+                panel.refresh();
+                for (int i = 0; i < 170; i++) {
+                    t += 60;
+                    if (i == 40) panel.showReward();
+                    if (i == 80) panel.showConsequence(catalog.getConsequences(ConsequenceLevel.HARD).get(0));
+                    panel.advanceAnimation(t);
+                    BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+                    panel.paint(img.getGraphics());
+                }
+            }
+        } catch (RuntimeException ex) {
+            ex.printStackTrace();
+            animated = false;
+        }
+        ok(animated, "idle animation, reward and shake run without errors in every mood");
 
         System.out.println();
         System.out.println("Passed: " + passed + "  Failed: " + failed);

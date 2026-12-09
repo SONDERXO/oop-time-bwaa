@@ -40,6 +40,7 @@ COLOURS = {
     "K": (0x5C, 0x55, 0x68, 255),   # smoke
     "L": (0x9A, 0x93, 0xA6, 255),   # light smoke / metal
     "o": (0x2A, 0x22, 0x38, 255),   # outline
+    "p": (0xFF, 0x5C, 0x7C, 255),   # hearts
     "c": (0xFF, 0xF0, 0xD2, 255),   # cream
     "b": (0xE8, 0xA8, 0x56, 255),   # fur
 }
@@ -149,6 +150,20 @@ def build():
     return fx
 
 
+def build_reward():
+    """Hearts and sparkles shown when a task is completed (B16)."""
+    heart = [(1, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2), (2, 3)]
+
+    def at(dx, dy):
+        return [(x + dx, y + dy) for x, y in heart]
+
+    return [
+        ("p", at(-3, 2) + at(11, 1) + at(4, -3)),
+        ("y", star(-1, 11) + star(14, 10) + star(1, -1) + star(12, -1) + star(7, 15)),
+        ("W", [(-1, 11), (14, 10), (1, -1), (12, -1)]),
+    ]
+
+
 def silhouette():
     """Opaque, non-outline pixels of the hamster (where inside-only colours may be painted)."""
     sprite = hamster.to_image(hamster.NORMAL)
@@ -197,6 +212,9 @@ def main():
     scale, pad, label_h, cols = 10, 14, 20, 3
     cell_w, cell_h = W * scale + pad, H * scale + pad + label_h
     rows = (len(composites) + cols - 1) // cols
+    effects_dir = os.path.join(root, "assets", "pet", "effects")
+    os.makedirs(effects_dir, exist_ok=True)
+    make_overlay(build_reward(), inside).save(os.path.join(effects_dir, "reward_overlay.png"))
     sheet = Image.new("RGBA", (pad + cols * cell_w, pad + rows * cell_h), hamster.BACKGROUND)
     draw = ImageDraw.Draw(sheet)
     for i, (slug, img) in enumerate(composites):

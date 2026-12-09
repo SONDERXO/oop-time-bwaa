@@ -36,6 +36,13 @@ public class HomePanel extends JPanel {
     private static final int HAM_Y = ENC_Y + 182;
     private static final int EFFECT_PAD = 2;      // overlays have 2px of margin around the sprite
     private static final int EFFECT_MS = 3500;
+    private static final int REWARD_MS = 1600;
+    private static final int BOB_PX = 14;         // idle bounce: one sprite pixel
+    private static final int BOB_MS = 800;
+    private static final int BLINK_EVERY_MS = 3600;
+    private static final int BLINK_MS = 170;
+    private static final int SHAKE_MS = 700;
+    private static final int SHAKE_PX = 10;
 
     private final GameManager gm;
     private final JLabel backgroundLabel = new JLabel();
@@ -46,6 +53,7 @@ public class HomePanel extends JPanel {
     private final JLabel hatLabel = new JLabel();
     private final JLabel glassesLabel = new JLabel();
     private final JLabel effectLabel = new JLabel();
+    private final JLabel rewardLabel = new JLabel();
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
     private final JLabel bubbleText = new JLabel();
@@ -58,6 +66,22 @@ public class HomePanel extends JPanel {
     private final Playing playing = new Playing();
     private final javax.swing.Timer effectTimer;
     private final javax.swing.Timer cooldownTimer;
+    private final javax.swing.Timer rewardTimer;
+    private final javax.swing.Timer animTimer;
+    private final java.util.Map<String, ImageIcon> iconCache = new java.util.HashMap<String, ImageIcon>();
+    private final java.util.Random random = new java.util.Random();
+
+    // idle animation state
+    private String moodKey = "happy";
+    private int spriteW = 196;
+    private int spriteH = 210;
+    private boolean hatShown;
+    private boolean glassesShown;
+    private boolean bobUp;
+    private boolean blinking;
+    private int shakeDx;
+    private long nextBlinkAt = System.currentTimeMillis() + BLINK_EVERY_MS;
+    private long shakeUntil;
     private Runnable onChange = new Runnable() { @Override public void run() { refresh(); } };
 
     public HomePanel(GameManager gm) {
@@ -98,6 +122,8 @@ public class HomePanel extends JPanel {
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
         add(enclosureFrontLabel);
+        rewardLabel.setVisible(false);
+        add(rewardLabel);
         effectLabel.setBounds(HAM_X - EFFECT_PAD * HAMSTER_SCALE, HAM_Y - EFFECT_PAD * HAMSTER_SCALE, 252, 266);
         effectLabel.setVisible(false);
         add(effectLabel);
@@ -129,6 +155,10 @@ public class HomePanel extends JPanel {
         effectTimer.setRepeats(false);
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         cooldownTimer.start();
+        rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
+        rewardTimer.setRepeats(false);
+        animTimer = new javax.swing.Timer(60, e -> advanceAnimation(System.currentTimeMillis()));
+        animTimer.start();
 
         refresh();
     }
@@ -141,11 +171,10 @@ public class HomePanel extends JPanel {
     public void refresh() {
         Pet pet = currentPet();
         MoodState mood = pet == null ? MoodState.HAPPY : pet.getMood();
-        setIcon(hamsterLabel, PixelAssets.hamsterSpriteFor(mood.key()), HAMSTER_SCALE);
-        BufferedImage sprite = PixelAssets.image(PixelAssets.hamsterSpriteFor(mood.key()));
-        int hw = sprite == null ? 196 : sprite.getWidth() * HAMSTER_SCALE;
-        int hh = sprite == null ? 210 : sprite.getHeight() * HAMSTER_SCALE;
-        hamsterLabel.setBounds(HAM_X, HAM_Y, hw, hh);
+        moodKey = mood.key();
+        BufferedImage sprite = PixelAssets.image(PixelAssets.hamsterSpriteFor(moodKey));
+        spriteW = sprite == null ? 196 : sprite.getWidth() * HAMSTER_SCALE;
+        spriteH = sprite == null ? 210 : sprite.getHeight() * HAMSTER_SCALE;
 
         // the machine runs while the pet is in a good mood
         boolean powered = mood == MoodState.HAPPY || mood == MoodState.NORMAL;
@@ -173,15 +202,15 @@ public class HomePanel extends JPanel {
                 setIcon(decorLabel, "assets/items/" + ("pet_bed".equals(d) ? "pet_bed.png" : "rubber_duck.png"), 10);
             }
             String hat = inv.getEquippedHat();
-            if ("top_hat".equals(hat)) {
-                hatLabel.setBounds(HAM_X + 58, HAM_Y - 8, 80, 80);
-                setIcon(hatLabel, "assets/items/top_hat.png", 10);
-            }
-            if ("sunglasses".equals(hat) || inv.getEquippedGlasses() != null) {
-                glassesLabel.setBounds(HAM_X + 44, HAM_Y + 30, 96, 96);
-                setIcon(glassesLabel, "assets/items/sunglasses.png", 12);
-            }
+            hatShown = "top_hat".equals(hat);
+            if (hatShown) setIcon(hatLabel, "assets/items/top_hat.png", 10);
+            glassesShown = "sunglasses".equals(hat) || inv.getEquippedGlasses() != null;
+            if (glassesShown) setIcon(glassesLabel, "assets/items/sunglasses.png", 12);
+        } else {
+            hatShown = false;
+            glassesShown = false;
         }
+        layoutPet();
         updateButtons();
         revalidate();
         repaint();
@@ -193,11 +222,61 @@ public class HomePanel extends JPanel {
         String slug = consequence.getName().toLowerCase().replace(' ', '_');
         BufferedImage overlay = PixelAssets.image("assets/pet/consequences/" + slug + "_overlay.png");
         if (overlay != null) {
-            effectLabel.setIcon(new ImageIcon(PixelAssets.scaleNearest(overlay, overlay.getWidth() * HAMSTER_SCALE, overlay.getHeight() * HAMSTER_SCALE)));
+            effectLabel.setIcon(iconFor("assets/pet/consequences/" + slug + "_overlay.png", HAMSTER_SCALE));
             effectLabel.setVisible(true);
             effectTimer.restart();
         }
+        shakeUntil = System.currentTimeMillis() + SHAKE_MS;
         feedback.setText("<html>" + escape(consequence.getName().toUpperCase() + "! " + consequence.getDescription()) + "</html>");
+    }
+
+    /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
+    public void showReward() {
+        BufferedImage overlay = PixelAssets.image("assets/pet/effects/reward_overlay.png");
+        if (overlay == null) return;
+        rewardLabel.setIcon(iconFor("assets/pet/effects/reward_overlay.png", HAMSTER_SCALE));
+        rewardLabel.setVisible(true);
+        layoutPet();
+        rewardTimer.restart();
+    }
+
+    /** Advances the idle animation (bounce, blink, shake) to the given time; called by a timer, public for tests. */
+    public void advanceAnimation(long now) {
+        boolean changed = false;
+        // breathing bounce; a sulking pet stays still
+        boolean bob = !"sulking".equals(moodKey) && (now / BOB_MS) % 2 == 1;
+        if (bob != bobUp) { bobUp = bob; changed = true; }
+        // blink every few seconds (sulking eyes are already closed)
+        boolean blink = false;
+        if (!"sulking".equals(moodKey)) {
+            if (now >= nextBlinkAt + BLINK_MS) nextBlinkAt = now + BLINK_EVERY_MS + random.nextInt(1500);
+            blink = now >= nextBlinkAt && now < nextBlinkAt + BLINK_MS;
+        }
+        if (blink != blinking) { blinking = blink; changed = true; }
+        // shake when a consequence hits
+        int dx = now < shakeUntil ? (((now / 50) % 2 == 0) ? SHAKE_PX : -SHAKE_PX) : 0;
+        if (dx != shakeDx) { shakeDx = dx; changed = true; }
+        if (changed) layoutPet();
+    }
+
+    /** Places the pet, its items and effects for the current mood, bounce, blink and shake. */
+    private void layoutPet() {
+        int dx = shakeDx;
+        int dy = bobUp ? -BOB_PX : 0;
+        String path = PixelAssets.hamsterSpriteFor(moodKey);
+        if (blinking) {
+            String blinkPath = path.replace(".png", "_blink.png");
+            if (PixelAssets.image(blinkPath) != null) path = blinkPath;
+        }
+        hamsterLabel.setIcon(iconFor(path, HAMSTER_SCALE));
+        hamsterLabel.setBounds(HAM_X + dx, HAM_Y + dy, spriteW, spriteH);
+        hatLabel.setVisible(hatShown);
+        hatLabel.setBounds(HAM_X + 58 + dx, HAM_Y - 8 + dy, 80, 80);
+        glassesLabel.setVisible(glassesShown);
+        glassesLabel.setBounds(HAM_X + 44 + dx, HAM_Y + 30 + dy, 96, 96);
+        int pad = EFFECT_PAD * HAMSTER_SCALE;
+        effectLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
+        rewardLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
     }
 
     private Pet currentPet() {
@@ -228,9 +307,19 @@ public class HomePanel extends JPanel {
     }
 
     private void setIcon(JLabel label, String path, int scale) {
+        label.setIcon(iconFor(path, scale));
+    }
+
+    /** Nearest-neighbour scaled icon, cached so animation frames are cheap. */
+    private ImageIcon iconFor(String path, int scale) {
+        String key = path + "@" + scale;
+        ImageIcon icon = iconCache.get(key);
+        if (icon != null) return icon;
         BufferedImage img = PixelAssets.image(path);
-        if (img == null) { label.setIcon(null); return; }
-        label.setIcon(new ImageIcon(PixelAssets.scaleNearest(img, img.getWidth() * scale, img.getHeight() * scale)));
+        if (img == null) return null;
+        icon = new ImageIcon(PixelAssets.scaleNearest(img, img.getWidth() * scale, img.getHeight() * scale));
+        iconCache.put(key, icon);
+        return icon;
     }
 
     private String escape(String s) {

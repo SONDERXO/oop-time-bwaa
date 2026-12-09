@@ -15,10 +15,17 @@ import tasks.Task;
 public class HomeVisuals implements VisualSystemApi {
     private final ConsequenceCatalog catalog = new ConsequenceCatalog();
     private Consumer<Consequence> listener;
+    private Runnable rewardListener;
 
     public void setListener(Consumer<Consequence> listener) { this.listener = listener; }
 
-    @Override public void playRewardAnimation(Task task) { }
+    public void setRewardListener(Runnable rewardListener) { this.rewardListener = rewardListener; }
+
+    @Override
+    public void playRewardAnimation(Task task) {
+        final Runnable target = rewardListener;
+        if (target != null) SwingUtilities.invokeLater(target);
+    }
 
     @Override
     public void playConsequence(String difficulty) {

@@ -67,6 +67,7 @@ public class Main {
 
                 home.setOnChange(onChange);
                 visuals.setListener(home::showConsequence);
+                visuals.setRewardListener(home::showReward);
                 final TasksPanel tasksPanel = new TasksPanel(gm, onChange);
                 final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
                 final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);

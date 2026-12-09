@@ -35,3 +35,16 @@ javac -d out -cp out (Get-ChildItem -Recurse src -Filter *.java | ForEach-Object
 javac -d out -cp out tests/TaskSystemTests.java
 java -cp out TaskSystemTests
 ```
+
+Run every suite (from the repository root, so `assets/` resolves):
+```powershell
+javac -d out -cp out (Get-ChildItem tests -Filter *.java | ForEach-Object { $_.FullName })
+foreach ($t in 'TaskSystemTests','PetSystemTests','ConsequenceTests','InteractionTests','HomePanelTests') { java -Djava.awt.headless=true -cp out $t }
+```
+
+## Regenerate pixel art (optional, needs Python 3 + Pillow)
+```powershell
+py -3 tools/sprites/hamster.py        # hamster moods and blink frames
+py -3 tools/sprites/consequences.py   # consequence and reward overlays
+py -3 tools/sprites/lab.py            # laboratory art
+```
