@@ -21,6 +21,7 @@ import ui.SettingsPanel;
 import ui.ShopPanel;
 import ui.TasksPanel;
 import ui.TopBar;
+import ui.AudioManager;
 
 public class Main {
     public static void main(String[] args) {
@@ -116,6 +117,7 @@ public class Main {
                 frame.addWindowListener(new WindowAdapter() {
                     @Override public void windowClosing(WindowEvent e) {
                         try { SaveManager.save(gm, saveFile); } catch (Exception ignored) {}
+                        AudioManager.stopMusic();
                         frame.dispose();
                         System.exit(0);
                     }
@@ -128,6 +130,7 @@ public class Main {
                 }
 
                 onChange.run();
+                AudioManager.startMusic();
                 frame.pack();
                 frame.setSize(1296, 759); // account for window chrome; keep close
                 frame.setLocationRelativeTo(null);

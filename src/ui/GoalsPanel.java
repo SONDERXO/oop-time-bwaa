@@ -68,7 +68,7 @@ public class GoalsPanel extends JPanel {
         JButton create = PixelAssets.primaryButton("CREATE GOAL", 344, 48);
         create.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE,4)); create.setFont(PixelAssets.FONT_11);
         create.setBounds(20, 372, 344, 48);
-        create.addActionListener(e -> createGoal());
+        create.addActionListener(e -> { AudioManager.playClick(); createGoal(); });
         form.add(create);
 
         refresh();
@@ -149,7 +149,7 @@ public class GoalsPanel extends JPanel {
         del.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE,2));
         del.setFocusPainted(false);
         del.setBounds(760, 12, 28, 24);
-        del.addActionListener(e -> {
+        del.addActionListener(e -> { AudioManager.playClick();
             if (JOptionPane.showConfirmDialog(this, "Delete goal '" + g.getName() + "'? (Tasks remain)", "Delete goal", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 for (Task t : gm.getTaskManager().listTasks()) { if (g.getGoalId().equals(t.getGoalId())) t.setGoalId(null); }
                 gm.removeGoal(g.getGoalId());

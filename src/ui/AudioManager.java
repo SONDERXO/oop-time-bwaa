@@ -1,0 +1,121 @@
+package ui;
+
+import java.io.File;
+import javax.sound.sampled.*;
+
+public final class AudioManager {
+    private static boolean musicEnabled = true;
+    private static boolean sfxEnabled = true;
+    private static float musicVolume = 0.70f;
+    private static float sfxVolume = 0.85f;
+    private static Clip bgmClip;
+
+    private AudioManager() {}
+
+    public static synchronized void startMusic() {
+        if (!musicEnabled) return;
+        try {
+            if (bgmClip != null && bgmClip.isOpen()) {
+                if (!bgmClip.isRunning()) bgmClip.start();
+                applyVolume(bgmClip, musicVolume);
+                return;
+            }
+            File f = resolve("assets/audio/bgm.wav");
+            if (f == null) return;
+            AudioInputStream in = AudioSystem.getAudioInputStream(f);
+            bgmClip = AudioSystem.getClip();
+            bgmClip.open(in);
+            applyVolume(bgmClip, musicVolume);
+            bgmClip.loop(Clip.LOOP_CONTINUOUSLY);
+            bgmClip.start();
+        } catch (Exception ignored) {
+            // no audio device / unsupported format / missing file
+        }
+    }
+
+    public static synchronized void stopMusic() {
+        try {
+            if (bgmClip != null && bgmClip.isRunning()) bgmClip.stop();
+        } catch (Exception ignored) {}
+    }
+
+    public static synchronized void setMusicEnabled(boolean enabled) {
+        musicEnabled = enabled;
+        if (enabled) startMusic(); else stopMusic();
+    }
+
+    public static synchronized void setSfxEnabled(boolean enabled) {
+        sfxEnabled = enabled;
+    }
+
+    public static synchronized void setMusicVolume(int percent) {
+        musicVolume = clamp01(percent / 100f);
+        if (bgmClip != null) applyVolume(bgmClip, musicVolume);
+    }
+
+    public static synchronized void setSfxVolume(int percent) {
+        sfxVolume = clamp01(percent / 100f);
+    }
+
+    public static boolean isMusicEnabled() { return musicEnabled; }
+    public static boolean isSfxEnabled() { return sfxEnabled; }
+    public static int getMusicVolumePercent() { return Math.round(musicVolume * 100); }
+    public static int getSfxVolumePercent() { return Math.round(sfxVolume * 100); }
+
+    public static void playClick() { playSfx("click"); }
+    public static void playComplete() { playSfx("complete"); }
+    public static void playBuy() { playSfx("buy"); }
+    public static void playFail() { playSfx("fail"); }
+    public static void playPet() { playSfx("pet"); }
+
+    public static void playSfx(String name) {
+        if (!sfxEnabled || name == null) return;
+        try {
+            File f = resolve("assets/audio/" + name + ".wav");
+            if (f == null) return;
+            AudioInputStream in = AudioSystem.getAudioInputStream(f);
+            final Clip clip = AudioSystem.getClip();
+            clip.open(in);
+            applyVolume(clip, sfxVolume);
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP) {
+                    try { clip.close(); } catch (Exception ignored) {}
+                }
+            });
+            clip.start();
+        } catch (Exception ignored) {
+            // no audio device / unsupported format / missing file
+        }
+    }
+
+    private static File resolve(String path) {
+        File f = new File(path);
+        return f.exists() ? f : null;
+    }
+
+    private static float clamp01(float v) {
+        if (v < 0f) return 0f;
+        if (v > 1f) return 1f;
+        return v;
+    }
+
+    private static void applyVolume(Clip clip, float volume) {
+        if (clip == null) return;
+        try {
+            FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+            float min = gain.getMinimum();
+            float max = gain.getMaximum();
+            // Convert linear 0..1 to decibels; keep silent floor.
+            float dB;
+            if (volume <= 0.0001f) dB = min;
+            else {
+                dB = (float) (20.0 * Math.log10(volume));
+                if (dB < min) dB = min;
+                if (dB > max) dB = max;
+            }
+            gain.setValue(dB);
+        } catch (Exception ignored) {
+            // Some systems may not support MASTER_GAIN
+        }
+    }
+}

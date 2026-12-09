@@ -4,8 +4,6 @@ import java.awt.*;
 import javax.swing.*;
 
 public class SettingsPanel extends JPanel {
-    private final boolean[] musicOn = {true};
-    private final boolean[] sfxOn = {true};
     private final boolean[] autoSaveOn = {true};
 
     public SettingsPanel() {
@@ -25,11 +23,11 @@ public class SettingsPanel extends JPanel {
         box.add(title);
 
         int y = 70;
-        addToggleRow(box, "MUSIC", musicOn, y); y += 56;
-        addSliderRow(box, "MUSIC VOLUME", 70, y); y += 56;
-        addToggleRow(box, "SOUND EFFECTS", sfxOn, y); y += 56;
-        addSliderRow(box, "EFFECTS VOLUME", 85, y); y += 56;
-        addToggleRow(box, "AUTO-SAVE", autoSaveOn, y); y += 56;
+        addToggleRow(box, "MUSIC", AudioManager.isMusicEnabled(), y, v -> AudioManager.setMusicEnabled(v)); y += 56;
+        addSliderRow(box, "MUSIC VOLUME", AudioManager.getMusicVolumePercent(), y, v -> AudioManager.setMusicVolume(v)); y += 56;
+        addToggleRow(box, "SOUND EFFECTS", AudioManager.isSfxEnabled(), y, v -> AudioManager.setSfxEnabled(v)); y += 56;
+        addSliderRow(box, "EFFECTS VOLUME", AudioManager.getSfxVolumePercent(), y, v -> AudioManager.setSfxVolume(v)); y += 56;
+        addToggleRow(box, "AUTO-SAVE", autoSaveOn[0], y, v -> autoSaveOn[0] = v); y += 56;
 
         JLabel note = new JLabel("<html>Progress, coins, and items are saved automatically and restored when you reopen the game.</html>");
         note.setFont(PixelAssets.FONT_9);
@@ -38,7 +36,10 @@ public class SettingsPanel extends JPanel {
         box.add(note);
     }
 
-    private void addToggleRow(JPanel box, String label, final boolean[] state, int y) {
+    private interface BoolSetter { void set(boolean v); }
+    private interface IntSetter { void set(int v); }
+
+    private void addToggleRow(JPanel box, String label, boolean initial, int y, final BoolSetter setter) {
         JPanel row = new JPanel(null);
         row.setOpaque(false);
         row.setBounds(28, y, 656, 56);
@@ -48,21 +49,28 @@ public class SettingsPanel extends JPanel {
         l.setFont(PixelAssets.FONT_11); l.setForeground(PixelAssets.CLOUD);
         l.setBounds(0, 18, 300, 16); row.add(l);
 
-        final JLabel onOff = new JLabel(state[0] ? "ON" : "OFF");
+        final JLabel onOff = new JLabel(initial ? "ON" : "OFF");
         onOff.setFont(PixelAssets.FONT_10);
-        onOff.setForeground(state[0] ? PixelAssets.LIME : PixelAssets.MIST);
+        onOff.setForeground(initial ? PixelAssets.LIME : PixelAssets.MIST);
         onOff.setBounds(520, 20, 40, 14);
         row.add(onOff);
 
         final JToggleButton sw = new JToggleButton();
-        sw.setSelected(state[0]);
+        sw.setSelected(initial);
         sw.setBounds(580, 12, 72, 32);
         sw.setFocusPainted(false);
         sw.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 3));
         sw.setOpaque(true);
         sw.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         styleSwitch(sw);
-        sw.addActionListener(e -> { state[0] = sw.isSelected(); styleSwitch(sw); onOff.setText(state[0]?"ON":"OFF"); onOff.setForeground(state[0]?PixelAssets.LIME:PixelAssets.MIST); });
+        sw.addActionListener(e -> {
+            boolean on = sw.isSelected();
+            styleSwitch(sw);
+            onOff.setText(on?"ON":"OFF");
+            onOff.setForeground(on?PixelAssets.LIME:PixelAssets.MIST);
+            setter.set(on);
+            if (on) AudioManager.playClick();
+        });
         row.add(sw);
         box.add(row);
     }
@@ -84,7 +92,7 @@ public class SettingsPanel extends JPanel {
         sw.revalidate(); sw.repaint();
     }
 
-    private void addSliderRow(JPanel box, String label, int value, int y) {
+    private void addSliderRow(JPanel box, String label, int value, int y, final IntSetter setter) {
         JPanel row = new JPanel(null);
         row.setOpaque(false);
         row.setBounds(28, y, 656, 56);
@@ -103,7 +111,11 @@ public class SettingsPanel extends JPanel {
         slider.setBackground(PixelAssets.NAVY);
         slider.setForeground(PixelAssets.LIME);
         slider.setOpaque(false);
-        slider.addChangeListener(e -> val.setText(slider.getValue() + "%"));
+        slider.addChangeListener(e -> {
+            int v = slider.getValue();
+            val.setText(v + "%");
+            setter.set(v);
+        });
         row.add(slider);
         box.add(row);
     }

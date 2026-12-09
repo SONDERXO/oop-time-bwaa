@@ -137,7 +137,7 @@ public class TasksPanel extends JPanel {
         create.setFont(PixelAssets.FONT_11);
         create.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4));
         create.setBounds(20, 354, 344, 48);
-        create.addActionListener(e -> createTask());
+        create.addActionListener(e -> { AudioManager.playClick(); createTask(); });
         form.add(create);
 
         setDeadline(defaultDeadline());

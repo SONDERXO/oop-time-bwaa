@@ -6,6 +6,9 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import javax.swing.*;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
 import core.ActionResult;
 import core.GameManager;
@@ -56,7 +59,7 @@ public class HomePanel extends JPanel {
     private final JLabel rewardLabel = new JLabel();
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
-    private final JTextArea bubbleText = new JTextArea("Excellent! My machine lives another day!");
+    private final JTextPane bubbleText = new JTextPane();
     private final JPanel bubble;
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
@@ -70,6 +73,7 @@ public class HomePanel extends JPanel {
     private final javax.swing.Timer animTimer;
     private final java.util.Map<String, ImageIcon> iconCache = new java.util.HashMap<String, ImageIcon>();
     private final java.util.Random random = new java.util.Random();
+    private boolean suppressRewardSfx;
 
     // idle animation state
     private String moodKey = "happy";
@@ -95,25 +99,29 @@ public class HomePanel extends JPanel {
         pointer = new JPanel();
         pointer.setBackground(new Color(0xF4F4FA));
         pointer.setBorder(BorderFactory.createMatteBorder(0, 4, 4, 4, PixelAssets.OUTLINE));
-        pointer.setBounds(1040, 182, 28, 22);
+        pointer.setBounds(1068, 188, 24, 18);
         add(pointer);
 
-        bubble = new JPanel(new BorderLayout());
+        bubble = new JPanel(new GridBagLayout());
         bubble.setBackground(new Color(0xF4F4FA));
         bubble.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4), BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-        bubble.setBounds(880, 72, 360, 122);
+                BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4), BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        bubble.setBounds(900, 74, 340, 118);
         bubbleText.setForeground(PixelAssets.NAVY);
         bubbleText.setFont(PixelAssets.FONT_12);
-        bubbleText.setLineWrap(true);
-        bubbleText.setWrapStyleWord(true);
         bubbleText.setOpaque(false);
         bubbleText.setEditable(false);
         bubbleText.setFocusable(false);
         bubbleText.setBorder(BorderFactory.createEmptyBorder());
-        bubbleText.setText("Excellent! My machine lives another day!");
-        bubble.add(bubbleText, BorderLayout.CENTER);
+        bubbleText.setHighlighter(null);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0; gbc.gridy = 0;
+        gbc.weightx = 1; gbc.weighty = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.CENTER;
+        bubble.add(bubbleText, gbc);
         add(bubble);
+        setBubbleText("Excellent! My machine lives another day!");
 
         scientistLabel.setBounds(1000, 260, 144, 208); // 18x26 sprite at 8x, standing on the floor line
         add(scientistLabel);
@@ -132,7 +140,7 @@ public class HomePanel extends JPanel {
         feedback.setEditable(false);
         feedback.setFocusable(false);
         feedback.setBorder(BorderFactory.createEmptyBorder());
-        feedback.setBounds(664, 482, 580, 56);
+        feedback.setBounds(664, 486, 560, 48);
         add(feedback);
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
@@ -209,7 +217,7 @@ public class HomePanel extends JPanel {
             else if (msg.contains("no") || msg.contains("failure") || msg.contains("yikes") || msg.contains("not amused")) smood = "frustrated";
         }
         setIcon(scientistLabel, PixelAssets.scientistSpriteFor(smood), 8);
-        if (sci != null) bubbleText.setText(sci.getLastMessage());
+        if (sci != null) setBubbleText(sci.getLastMessage());
 
         // equipped items from the inventory, placed to fit the 14x15 hamster
         Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
@@ -249,12 +257,16 @@ public class HomePanel extends JPanel {
         punished = true;
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        feedback.setText(consequence.getName().toUpperCase() + "! " + consequence.getDescription()); feedback.setForeground(PixelAssets.ORANGE);
+        AudioManager.playFail();
+        feedback.setForeground(PixelAssets.ORANGE);
+        feedback.setText(consequence.getName().toUpperCase() + "! " + consequence.getDescription());
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
     public void showReward() {
         BufferedImage overlay = PixelAssets.image("assets/pet/effects/reward_overlay.png");
+        if (!suppressRewardSfx) AudioManager.playComplete();
+        suppressRewardSfx = false;
         if (overlay == null) return;
         rewardLabel.setIcon(iconFor("assets/pet/effects/reward_overlay.png", HAMSTER_SCALE));
         rewardLabel.setVisible(true);
@@ -315,12 +327,14 @@ public class HomePanel extends JPanel {
         if (pet == null) return;
         ActionResult result = interaction.perform(pet);
         if (result.success) {
+            AudioManager.playSfx("pet");
+            suppressRewardSfx = true;
             showReward();
             shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
             feedback.setForeground(PixelAssets.LIME);
             feedback.setText(interaction.getName().toUpperCase() + "! " + result.message + gain);
-            bubbleText.setText(result.message);
+            setBubbleText(result.message);
         } else {
             feedback.setForeground(PixelAssets.YELLOW);
             feedback.setText(result.message);
@@ -351,6 +365,18 @@ public class HomePanel extends JPanel {
 
     private void setIcon(JLabel label, String path, int scale) {
         label.setIcon(iconFor(path, scale));
+    }
+
+    private void setBubbleText(String text) {
+        String safe = text == null ? "" : text.trim();
+        bubbleText.setText(safe);
+        StyledDocument doc = bubbleText.getStyledDocument();
+        SimpleAttributeSet center = new SimpleAttributeSet();
+        StyleConstants.setAlignment(center, StyleConstants.ALIGN_CENTER);
+        StyleConstants.setLineSpacing(center, 0.15f);
+        doc.setParagraphAttributes(0, doc.getLength(), center, false);
+        bubbleText.setFont(PixelAssets.FONT_12);
+        bubbleText.setForeground(PixelAssets.NAVY);
     }
 
     /** Nearest-neighbour scaled icon, cached so animation frames are cheap. */

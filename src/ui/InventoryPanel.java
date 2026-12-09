@@ -130,7 +130,7 @@ public class InventoryPanel extends JPanel {
         String action = actionLabel(it, inv);
         JButton btn = PixelAssets.primaryButton(action, 200, 36);
         btn.setBounds(16, 160, 204, 36);
-        btn.addActionListener(e -> doAction(it));
+        btn.addActionListener(e -> { AudioManager.playClick(); doAction(it); });
         c.add(btn);
         return c;
     }
