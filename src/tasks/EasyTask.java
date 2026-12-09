@@ -9,5 +9,5 @@ public class EasyTask extends Task {
     @Override public String getDifficulty() { return "easy"; }
     @Override public int coinReward() { return 10; }
     @Override public int happinessReward() { return 5; }
-    @Override public int happinessPenalty() { return 5; }
+    @Override public int happinessPenalty() { return 8; }
 }

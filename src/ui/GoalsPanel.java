@@ -111,15 +111,15 @@ public class GoalsPanel extends JPanel {
 
         JLabel name = new JLabel(g.getName());
         name.setFont(PixelAssets.FONT_12); name.setForeground(PixelAssets.CLOUD);
-        name.setBounds(16, 16, 520, 18); card.add(name);
+        name.setBounds(16, 16, 500, 18); card.add(name);
 
         if (g.isBonusClaimed()) {
             JLabel chip = new JLabel("BONUS CLAIMED", SwingConstants.CENTER);
             chip.setOpaque(true); chip.setBackground(PixelAssets.LIME); chip.setForeground(PixelAssets.NAVY);
-            chip.setFont(PixelAssets.FONT_9); chip.setBounds(600, 12, 170, 28); card.add(chip);
+            chip.setFont(PixelAssets.FONT_9); chip.setBounds(548, 12, 168, 28); card.add(chip);
         } else {
             JPanel chip = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-            chip.setBackground(PixelAssets.SLATE); chip.setBounds(600, 12, 170, 28);
+            chip.setBackground(PixelAssets.SLATE); chip.setBounds(548, 12, 168, 28);
             BufferedImage ci = PixelAssets.image("assets/items/coin.png");
             if (ci != null) chip.add(new JLabel(new ImageIcon(PixelAssets.scaleNearest(ci,16,16))));
             JLabel t = new JLabel("BONUS +50"); t.setFont(PixelAssets.FONT_10); t.setForeground(PixelAssets.YELLOW); chip.add(t);
@@ -144,7 +144,7 @@ public class GoalsPanel extends JPanel {
         JLabel note = new JLabel(g.isBonusClaimed() ? "Goal complete! +50 coins and +20 happiness earned" : "Bonus: 50 coins + 20 happiness when all tasks are done");
         note.setFont(PixelAssets.FONT_9);
         note.setForeground(g.isBonusClaimed() ? PixelAssets.LIME : PixelAssets.YELLOW);
-        note.setBounds(16, 96, 760, 16); card.add(note);
+        note.setBounds(16, 96, 744, 20); card.add(note);
 
         // small delete button
         JButton del = new JButton("X");
@@ -152,7 +152,7 @@ public class GoalsPanel extends JPanel {
         del.setBackground(new Color(0x3B4160)); del.setForeground(PixelAssets.MIST);
         del.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE,2));
         del.setFocusPainted(false);
-        del.setBounds(760, 12, 28, 24);
+        del.setBounds(732, 12, 28, 28);
         del.addActionListener(e -> { AudioManager.playClick();
             if (JOptionPane.showConfirmDialog(this, "Delete goal '" + g.getName() + "'? (Tasks remain)", "Delete goal", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 for (Task t : gm.getTaskManager().listTasks()) { if (g.getGoalId().equals(t.getGoalId())) t.setGoalId(null); }

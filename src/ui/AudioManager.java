@@ -67,6 +67,7 @@ public final class AudioManager {
     public static void playComplete() { playSfx("complete"); }
     public static void playBuy() { playSfx("buy"); }
     public static void playFail() { playSfx("fail"); }
+    public static void playPunish() { playSfx("punish"); }
     public static void playPet() { playSfx("pet"); }
 
     public static void playSfx(String name) {

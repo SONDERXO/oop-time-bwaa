@@ -17,19 +17,19 @@ public class TaskSystemTests {
         eq("easy", e.getDifficulty(), "easy difficulty");
         eq(10, e.coinReward(), "easy coins");
         eq(5, e.happinessReward(), "easy happy");
-        eq(5, e.happinessPenalty(), "easy penalty");
+        eq(8, e.happinessPenalty(), "easy penalty");
 
         tasks.MediumTask m = new tasks.MediumTask("m","", future, null);
         eq("medium", m.getDifficulty(), "medium difficulty");
         eq(25, m.coinReward(), "medium coins");
         eq(10, m.happinessReward(), "medium happy");
-        eq(10, m.happinessPenalty(), "medium penalty");
+        eq(12, m.happinessPenalty(), "medium penalty");
 
         tasks.HardTask h = new tasks.HardTask("h","", future, null);
         eq("hard", h.getDifficulty(), "hard difficulty");
         eq(50, h.coinReward(), "hard coins");
         eq(15, h.happinessReward(), "hard happy");
-        eq(15, h.happinessPenalty(), "hard penalty");
+        eq(18, h.happinessPenalty(), "hard penalty");
 
         tasks.TaskManager tm = new tasks.TaskManager();
         tasks.Task t1 = tm.createTask("easy", "Task 1", "desc", future);
@@ -81,16 +81,16 @@ public class TaskSystemTests {
         late.setDeadline(past);
         core.ActionResult fr1 = gm4.failTask(late.getTaskId());
         ok(fr1.success, "fail expired task");
-        eq(95, pet4.getHappiness(), "penalty applied once");
+        eq(92, pet4.getHappiness(), "penalty applied once");
         core.ActionResult fr2 = gm4.failTask(late.getTaskId());
         ok(fr2.success && fr2.message.toLowerCase().contains("no repeated penalty"), "no repeated penalty");
-        eq(95, pet4.getHappiness(), "happiness unchanged after repeat fail");
+        eq(92, pet4.getHappiness(), "happiness unchanged after repeat fail");
         gm4.getTaskManager().rescheduleTask(late.getTaskId(), future);
         eq("active", late.getStatus().name().toLowerCase(), "reopened task active");
         late.setDeadline(past);
         core.ActionResult fr3 = gm4.failTask(late.getTaskId());
         ok(fr3.success, "fail after reopen+expire");
-        eq(95, pet4.getHappiness(), "no repeated penalty after reopen");
+        eq(92, pet4.getHappiness(), "no repeated penalty after reopen");
 
         tasks.TaskManager tm5 = new tasks.TaskManager();
         core.PlaceholderPlayer p5b = new core.PlaceholderPlayer();
