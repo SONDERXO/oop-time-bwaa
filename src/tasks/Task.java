@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public abstract class Task {
-    private final String taskId;
+    private String taskId;
     private String name;
     private String description;
     private LocalDateTime deadline;
@@ -112,3 +112,4 @@ public abstract class Task {
         return true;
     }
 }
+

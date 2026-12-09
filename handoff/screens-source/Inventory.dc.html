@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inventory</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap" rel="stylesheet">
+</helmet>
+<div style="width:1280px;height:720px;box-sizing:border-box;background:#292D3E;font-family:'Press Start 2P',monospace;display:flex;flex-direction:column">
+<div style="height:72px;box-sizing:border-box;padding:0 32px;background:#1D2030;border-bottom:4px solid #7952CC;display:flex;align-items:center;justify-content:space-between">
+<div style="font-size:16px;color:#FFD166">TASK OR TROUBLE</div>
+<div style="display:flex;align-items:center;gap:12px;color:#F4F1E8;font-size:10px">HAPPINESS<div style="width:260px;height:24px;box-sizing:border-box;background:#292D3E;border:4px solid #2A2238"><div style="width:82%;height:100%;background:repeating-linear-gradient(90deg,#A6D854 0 12px,#8FC03F 12px 14px)"></div></div>82/100</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:16px;color:#FFD166"><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 0h4v1h-4zM1 1h6v6h-6zM2 7h4v1h-4z"/><path fill="#E0A93B" d="M3 2h2v4h-2z"/></svg>185</div>
+</div>
+<div style="height:552px;box-sizing:border-box;padding:24px 32px;background:#353A52;display:flex;gap:24px;align-items:flex-start">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:20px;height:44px"><div style="font-size:18px;color:#FFD166;width:140px">ITEMS</div><button style="width:100px;height:40px;background:#A6D854;border:4px solid #1D2030;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">ALL</button><button style="width:100px;height:40px;background:#292D3E;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:10px;cursor:pointer">FOOD</button><button style="width:160px;height:40px;background:#292D3E;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:10px;cursor:pointer">PROTECTION</button><button style="width:140px;height:40px;background:#292D3E;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:10px;cursor:pointer">COSMETIC</button></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#C98B4B" d="M2 1h4v1h-4zM1 2h6v4h-6zM2 6h4v1h-4z"/><path fill="#2A2238" d="M3 3h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">SNACK</div><div style="font-size:8px;color:#C8CCE0">OWNED x3</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">USE</button>
+</div>
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M1 5h6v2h-6zM2 4h5v1h-5zM3 3h4v1h-4zM4 2h3v1h-3zM5 1h2v1h-2z"/><path fill="#E0A93B" d="M3 5h1v1h-1zM5 6h1v1h-1zM5 3h1v1h-1z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">FAVORITE FOOD</div><div style="font-size:8px;color:#C8CCE0">OWNED x1</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">USE</button>
+</div>
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#EF8354" d="M2 1h4v1h-4zM1 2h6v3h-6z"/><path fill="#FFD166" d="M3 1h2v4h-2z"/><path fill="#2A2238" d="M0 5h8v1h-8z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">PROTECTIVE HELMET</div><div style="font-size:8px;color:#C8CCE0">OWNED x1</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">ACTIVATE</button>
+</div>
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #A6D854;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#7952CC" d="M2 1h4v4h-4zM0 5h8v1h-8z"/><path fill="#FFD166" d="M2 4h4v1h-4z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">TOP HAT</div><div style="font-size:8px;color:#C8CCE0">EQUIPPED</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">REMOVE</button>
+</div>
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#FFD166" d="M2 1h2v2h-2zM1 3h6v3h-6zM2 6h4v1h-4z"/><path fill="#EF8354" d="M1 2h1v1h-1z"/><path fill="#2A2238" d="M3 1h1v1h-1z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">RUBBER DUCK</div><div style="font-size:8px;color:#C8CCE0">OWNED x1</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">PLACE</button>
+</div>
+<div style="height:220px;box-sizing:border-box;padding:16px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:8px">
+<div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F29AA8" d="M0 4h8v3h-8z"/><path fill="#FFF0D2" d="M1 3h3v1h-3z"/><path fill="#2A2238" d="M0 7h8v1h-8z"/></svg></div>
+<div style="font-size:10px;color:#F4F1E8">PET BED</div><div style="font-size:8px;color:#C8CCE0">OWNED x1</div>
+<button style="width:100%;margin-top:auto;height:36px;background:#A6D854;border:3px solid #2A2238;color:#292D3E;font-family:inherit;font-size:10px;cursor:pointer">PLACE</button>
+</div>
+</div>
+</div>
+<div style="width:380px;box-sizing:border-box;padding:20px;background:#292D3E;border:4px solid #1D2030;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div style="font-size:12px;color:#A6D854;align-self:flex-start">EQUIPPED</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="ol" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1" result="d"/><feFlood flood-color="#2A2238"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g id="hb"><g filter="url(#ol)" fill="#E8A857"><path d="M3 1h2v2h-2zM11 1h2v2h-2zM4 3h8v1h-8zM3 4h10v1h-10zM2 5h12v7h-12zM3 12h10v1h-10zM4 13h8v1h-8z"/></g><path fill="#FFF0D2" d="M4 9h8v3h-8zM5 12h6v1h-6zM6 7h4v2h-4z"/><path fill="#F29AA8" d="M3 8h2v1h-2zM11 8h2v1h-2zM4 2h1v1h-1zM11 2h1v1h-1z"/><path fill="#D9667A" d="M7 7h2v1h-2z"/></g></defs></svg>
+<svg width="224" height="266" viewBox="0 -3 16 19" shape-rendering="crispEdges" role="img" aria-label="Hamster wearing a top hat"><use href="#hb"/><path fill="#2A2238" d="M5 5h1v2h-1zM10 5h1v2h-1zM6 8h1v1h-1zM9 8h1v1h-1zM7 9h2v1h-2z"/><g filter="url(#ol)"><path fill="#7952CC" d="M6 -1h4v3h-4zM4 2h8v1h-8z"/></g><path fill="#FFD166" d="M6 1h4v1h-4z"/></svg>
+<div style="display:flex;gap:16px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:8px;color:#C8CCE0"><div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #A6D854"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#7952CC" d="M2 1h4v4h-4zM0 5h8v1h-8z"/><path fill="#FFD166" d="M2 4h4v1h-4z"/></svg></div>HAT</div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:8px;color:#C8CCE0"><div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #1D2030"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3B4160" d="M1 3h3v3h-3zM5 3h3v3h-3z"/></svg></div>GLASSES</div><div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:8px;color:#C8CCE0"><div style="width:72px;height:72px;box-sizing:border-box;padding:8px;background:#353A52;border:3px solid #A6D854"><svg width="56" height="56" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F29AA8" d="M0 4h8v3h-8z"/><path fill="#FFF0D2" d="M1 3h3v1h-3z"/><path fill="#2A2238" d="M0 7h8v1h-8z"/></svg></div>DECOR</div></div>
+</div>
+</div>
+<div style="height:96px;box-sizing:border-box;padding:20px 32px;background:#1D2030;border-top:4px solid #7952CC;display:flex;gap:16px;justify-content:center">
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">HOME</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">TASKS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">GOALS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">SHOP</button>
+<button style="width:180px;height:56px;background:#A6D854;border:4px solid #1D2030;color:#292D3E;font-family:inherit;font-size:11px;cursor:pointer">ITEMS</button>
+<button style="width:180px;height:56px;background:#353A52;border:4px solid #1D2030;color:#F4F1E8;font-family:inherit;font-size:11px;cursor:pointer">SETTINGS</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

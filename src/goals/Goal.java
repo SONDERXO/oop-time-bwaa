@@ -8,7 +8,7 @@ import tasks.Task;
 import tasks.TaskStatus;
 
 public class Goal {
-    private final String goalId;
+    private String goalId;
     private String name;
     private String description;
     private final List<String> taskIds = new ArrayList<String>();
@@ -61,3 +61,4 @@ public class Goal {
         return true;
     }
 }
+
