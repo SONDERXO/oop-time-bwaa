@@ -56,12 +56,12 @@ public class HomePanel extends JPanel {
     private final JLabel rewardLabel = new JLabel();
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
-    private final JLabel bubbleText = new JLabel();
+    private final JTextArea bubbleText = new JTextArea("Excellent! My machine lives another day!");
     private final JPanel bubble;
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
     private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
-    private final JLabel feedback = new JLabel("<html>Click Bwaa or use PET/PLAY to cheer them up.</html>");
+    private final JTextArea feedback = new JTextArea("Click Bwaa or use PET/PLAY to cheer them up.");
     private final Petting petting = new Petting();
     private final Playing playing = new Playing();
     private final javax.swing.Timer effectTimer;
@@ -102,10 +102,16 @@ public class HomePanel extends JPanel {
         bubble.setBackground(new Color(0xF4F4FA));
         bubble.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(PixelAssets.OUTLINE, 4), BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-        bubble.setBounds(920, 96, 300, 90);
+        bubble.setBounds(880, 72, 360, 122);
         bubbleText.setForeground(PixelAssets.NAVY);
-        bubbleText.setFont(PixelAssets.FONT_10);
-        bubbleText.setText("<html>Excellent! My machine lives another day!</html>");
+        bubbleText.setFont(PixelAssets.FONT_12);
+        bubbleText.setLineWrap(true);
+        bubbleText.setWrapStyleWord(true);
+        bubbleText.setOpaque(false);
+        bubbleText.setEditable(false);
+        bubbleText.setFocusable(false);
+        bubbleText.setBorder(BorderFactory.createEmptyBorder());
+        bubbleText.setText("Excellent! My machine lives another day!");
         bubble.add(bubbleText, BorderLayout.CENTER);
         add(bubble);
 
@@ -118,9 +124,15 @@ public class HomePanel extends JPanel {
         playButton.setToolTipText("Play with Bwaa for +4 happiness (5 min cooldown)");
         add(petButton);
         add(playButton);
-        feedback.setFont(PixelAssets.FONT_9);
+        feedback.setFont(PixelAssets.FONT_10);
         feedback.setForeground(PixelAssets.MIST);
-        feedback.setBounds(664, 484, 580, 52);
+        feedback.setLineWrap(true);
+        feedback.setWrapStyleWord(true);
+        feedback.setOpaque(false);
+        feedback.setEditable(false);
+        feedback.setFocusable(false);
+        feedback.setBorder(BorderFactory.createEmptyBorder());
+        feedback.setBounds(664, 482, 580, 56);
         add(feedback);
 
         enclosureFrontLabel.setBounds(ENC_X, ENC_Y, 540, 420);
@@ -197,7 +209,7 @@ public class HomePanel extends JPanel {
             else if (msg.contains("no") || msg.contains("failure") || msg.contains("yikes") || msg.contains("not amused")) smood = "frustrated";
         }
         setIcon(scientistLabel, PixelAssets.scientistSpriteFor(smood), 8);
-        if (sci != null) bubbleText.setText("<html>" + escape(sci.getLastMessage()) + "</html>");
+        if (sci != null) bubbleText.setText(sci.getLastMessage());
 
         // equipped items from the inventory, placed to fit the 14x15 hamster
         Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
@@ -237,7 +249,7 @@ public class HomePanel extends JPanel {
         punished = true;
         layoutPet();
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
-        feedback.setText("<html>" + escape(consequence.getName().toUpperCase() + "! " + consequence.getDescription()) + "</html>");
+        feedback.setText(consequence.getName().toUpperCase() + "! " + consequence.getDescription()); feedback.setForeground(PixelAssets.ORANGE);
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
@@ -306,10 +318,12 @@ public class HomePanel extends JPanel {
             showReward();
             shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
-            feedback.setText("<html><span style='color:#A6D854'>" + escape(interaction.getName().toUpperCase() + "! ") + "</span>" + escape(result.message + gain) + "</html>");
-            bubbleText.setText("<html>" + escape(result.message) + "</html>");
+            feedback.setForeground(PixelAssets.LIME);
+            feedback.setText(interaction.getName().toUpperCase() + "! " + result.message + gain);
+            bubbleText.setText(result.message);
         } else {
-            feedback.setText("<html><span style='color:#FFD166'>" + escape(result.message) + "</span></html>");
+            feedback.setForeground(PixelAssets.YELLOW);
+            feedback.setText(result.message);
         }
         if (result.success) onChange.run();
         else updateButtons();
