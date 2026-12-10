@@ -340,6 +340,10 @@ public class TasksPanel extends JPanel {
         selectFilter(DUE_SOON);
     }
 
+    public void showFailed() {
+        selectFilter("failed");
+    }
+
     public void refreshDueSoon(LocalDateTime now) {
         if (!isShowing() || !DUE_SOON.equals(filter)) return;
         List<Task> dueSoon = gm.getTaskManager().listDueSoon(now);
@@ -439,30 +443,35 @@ public class TasksPanel extends JPanel {
             }
         }
 
-        // reward
-        BufferedImage ci = PixelAssets.image("assets/items/coin.png");
-        if (ci != null) {
-            JLabel ic = new JLabel(new ImageIcon(PixelAssets.scaleNearest(ci, 20, 20)));
-            ic.setBounds(548, 26, 20, 20);
-            row.add(ic);
+        if (!t.isFailed()) {
+            BufferedImage ci = PixelAssets.image("assets/items/coin.png");
+            if (ci != null) {
+                JLabel ic = new JLabel(new ImageIcon(PixelAssets.scaleNearest(ci, 20, 20)));
+                ic.setBounds(548, 26, 20, 20);
+                row.add(ic);
+            }
+            JLabel coin = new JLabel("+" + t.coinReward());
+            coin.setFont(PixelAssets.FONT_12);
+            boolean rewardLocked = t.getStatus() == TaskStatus.ACTIVE && t.getCreatedAt() != null
+                    && LocalDateTime.now().isBefore(t.getCreatedAt().plus(Task.MIN_REWARD_AGE));
+            coin.setForeground(rewardLocked ? PixelAssets.MIST : PixelAssets.YELLOW);
+            if (rewardLocked) coin.setToolTipText("Rewards unlock 10 minutes after the task is created.");
+            coin.setBounds(572, 27, 52, 18);
+            row.add(coin);
         }
-        JLabel coin = new JLabel("+" + t.coinReward());
-        coin.setFont(PixelAssets.FONT_12);
-        boolean rewardLocked = t.getStatus() == TaskStatus.ACTIVE && t.getCreatedAt() != null
-                && LocalDateTime.now().isBefore(t.getCreatedAt().plus(Task.MIN_REWARD_AGE));
-        coin.setForeground(rewardLocked ? PixelAssets.MIST : PixelAssets.YELLOW);
-        if (rewardLocked) coin.setToolTipText("Rewards unlock 10 minutes after the task is created.");
-        coin.setBounds(572, 27, 52, 18);
-        row.add(coin);
 
         if (t.getStatus() == TaskStatus.ACTIVE) {
             JButton complete = PixelAssets.primaryButton("COMPLETE", 126, 40);
             complete.setBounds(624, 16, 126, 40);
             complete.addActionListener(e -> {
                 ActionResult r = gm.completeTask(t.getTaskId());
-                if (!r.success) JOptionPane.showMessageDialog(this, r.message, "Cannot complete task", JOptionPane.WARNING_MESSAGE);
                 if (onChange != null) onChange.run();
-                refresh();
+                if (t.isFailed()) {
+                    showFailed();
+                } else {
+                    refresh();
+                    if (!r.success) JOptionPane.showMessageDialog(this, r.message, "Cannot complete task", JOptionPane.WARNING_MESSAGE);
+                }
             });
             row.add(complete);
         } else {

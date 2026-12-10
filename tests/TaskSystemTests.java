@@ -115,8 +115,10 @@ public class TaskSystemTests {
         core.ActionResult lateRes = gm5b.completeTask(lateComplete.getTaskId());
         ok(!lateRes.success, "cannot complete after deadline");
         eq(0, p5b.getCoins(), "no coins after late complete");
-        eq(100, pet5b.getHappiness(), "no happiness gain after late complete");
+        eq(82, pet5b.getHappiness(), "late completion applies the hard-task penalty immediately");
         eq("failed", lateComplete.getStatus().name().toLowerCase(), "late complete becomes failed");
+        ok(lateComplete.isPenaltyApplied() && gm5b.processExpirations(LocalDateTime.now()).isEmpty(),
+                "periodic expiration check does not penalize a late completion again");
 
         core.PlaceholderPlayer p6 = new core.PlaceholderPlayer();
         core.PlaceholderPet pet6 = new core.PlaceholderPet(); pet6.setHappiness(0);
@@ -246,6 +248,8 @@ public class TaskSystemTests {
     private static void verifyTypedDeadline() {
         core.GameManager game = new core.GameManager();
         ui.TasksPanel panel = new ui.TasksPanel(game, () -> {});
+        ui.TopBar topBar = new ui.TopBar(game);
+        topBar.setFailedNoticeAction(panel::showFailed);
         JPanel form = Arrays.stream(panel.getComponents())
                 .filter(JPanel.class::isInstance)
                 .map(JPanel.class::cast)
@@ -269,6 +273,19 @@ public class TaskSystemTests {
         ok(game.processExpirations(deadline.minusSeconds(1)).isEmpty(), "task is active before the typed deadline");
         game.processExpirations(deadline.plusSeconds(1));
         ok(game.getTaskManager().filterByStatus("failed").contains(task), "easy task appears in Failed after the typed deadline");
+        topBar.refresh();
+        JButton failedNotice = Arrays.stream(topBar.getComponents())
+                .filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(button -> "FAILED (1)".equals(button.getText())).findFirst().orElseThrow();
+        ok(failedNotice.isVisible(), "expired tasks are indicated in the top bar");
+        failedNotice.doClick(0);
+        javax.swing.JScrollPane scroll = Arrays.stream(panel.getComponents())
+                .filter(javax.swing.JScrollPane.class::isInstance).map(javax.swing.JScrollPane.class::cast)
+                .findFirst().orElseThrow();
+        JPanel rows = (JPanel) scroll.getViewport().getView();
+        JPanel row = (JPanel) rows.getComponent(0);
+        ok(Arrays.stream(row.getComponents()).anyMatch(component -> component instanceof javax.swing.JLabel label
+                && "Typed deadline".equals(label.getText())), "failed notice opens the failed task list");
     }
 
     private static void verifyDueSoon() {

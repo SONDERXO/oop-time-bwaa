@@ -177,9 +177,9 @@ public class GameManager {
         Task task = taskManager.getTask(taskId);
         if (task == null) return ActionResult.fail("Task not found.");
 
-        taskManager.checkExpirations(now);
+        processExpirations(now);
         if (task.getStatus() == TaskStatus.COMPLETED) return ActionResult.fail("Task already completed.");
-        if (task.getStatus() == TaskStatus.FAILED || task.isExpired(now)) return ActionResult.fail("Task is expired/failed and cannot award completion.");
+        if (task.isFailed()) return ActionResult.fail("The deadline passed. This task is in the Failed list.");
         if (!task.markCompleted(now)) return ActionResult.fail("Task could not be completed.");
 
         int coins = 0;

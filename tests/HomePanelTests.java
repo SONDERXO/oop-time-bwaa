@@ -181,6 +181,13 @@ public class HomePanelTests {
     }
 
     private static void verifyFailureFeedback() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            DamageFlash flash = new DamageFlash();
+            flash.addNotify();
+            flash.triggerFailure();
+            ok(flash.isVisible(), "zero-happiness failure can show a window-wide cue");
+            flash.removeNotify();
+        });
         for (ConsequenceLevel level : ConsequenceLevel.values()) {
             HomeVisuals visuals = new HomeVisuals();
             Hamster pet = new Hamster("Bwaa", 100);

@@ -127,8 +127,14 @@ public class Main {
                     nav.setActive("TASKS");
                     cards.show(content, "TASKS");
                 });
+                topBar.setFailedNoticeAction(() -> {
+                    tasksPanel.showFailed();
+                    nav.setActive("TASKS");
+                    cards.show(content, "TASKS");
+                });
                 visuals.setConsequenceListener((consequence, happinessLost) -> {
                     if (!home.isShowing()) nav.setHomeConsequencePending(true);
+                    if (happinessLost == 0) damageFlash.triggerFailure();
                     home.showConsequence(consequence, happinessLost);
                 });
 

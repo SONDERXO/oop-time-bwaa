@@ -14,6 +14,7 @@ public class TopBar extends JPanel {
     private final JLabel coinLabel = new JLabel("0");
     private final JLabel happyLabel = new JLabel("100/100");
     private final JButton deadlineNotice = PixelAssets.primaryButton("", 204, 36);
+    private final JButton failedNotice = PixelAssets.primaryButton("", 112, 36);
     private final HappinessBar bar = new HappinessBar();
 
     public TopBar(GameManager gm) {
@@ -26,8 +27,14 @@ public class TopBar extends JPanel {
         JLabel title = new JLabel("TASK OR TROUBLE");
         title.setFont(PixelAssets.FONT_16);
         title.setForeground(PixelAssets.YELLOW);
-        title.setBounds(32, 24, 300, 24);
+        title.setBounds(32, 24, 270, 24);
         add(title);
+
+        failedNotice.setBounds(310, 18, 112, 36);
+        failedNotice.setFont(PixelAssets.FONT_9);
+        failedNotice.setBackground(PixelAssets.ORANGE);
+        failedNotice.setToolTipText("View tasks that missed their deadline");
+        add(failedNotice);
 
         JLabel hapTitle = new JLabel("HAPPINESS");
         hapTitle.setFont(PixelAssets.FONT_10);
@@ -70,6 +77,13 @@ public class TopBar extends JPanel {
         });
     }
 
+    public void setFailedNoticeAction(Runnable action) {
+        failedNotice.addActionListener(e -> {
+            AudioManager.playClick();
+            action.run();
+        });
+    }
+
     public void refresh() {
         int coins = 0;
         int happiness = 100;
@@ -80,6 +94,9 @@ public class TopBar extends JPanel {
         coinLabel.setText(String.valueOf(coins));
         happyLabel.setText(happiness + "/100");
         bar.setValue(happiness);
+        int failed = gm.getTaskManager().filterByStatus("failed").size();
+        failedNotice.setVisible(failed > 0);
+        failedNotice.setText("FAILED (" + failed + ")");
         int dueSoon = gm.getTaskManager().listDueSoon(LocalDateTime.now()).size();
         deadlineNotice.setVisible(dueSoon > 0);
         deadlineNotice.setText(dueSoon == 1 ? "1 TASK DUE SOON" : dueSoon + " TASKS DUE SOON");
