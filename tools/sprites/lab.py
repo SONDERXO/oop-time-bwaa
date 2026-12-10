@@ -13,6 +13,7 @@ Writes to assets/lab/:
     power_machine_on.png     55x70   machine, running
     enclosure_back.png      135x105  inside of the glass (behind the pet)    (draw at 340,48; 4x)
     enclosure_front.png     135x105  glass frame, tint and reflections (in front of the pet)
+    sleeping_pod*.png         18x14   open pod and transparent canopy at hamster scale
 and docs/design/lab_preview.png with everything assembled at 1280x552.
 """
 import os
@@ -77,6 +78,47 @@ BOARD = hexc("#1F3B36")
 BOARD_FRAME = hexc("#6B4F3A")
 CHALK = hexc("#E8F0E8")
 CLEAR = (0, 0, 0, 0)
+
+POD_PALETTE = {
+    ".": CLEAR, "o": OUTLINE, "p": hexc("#9D78DD"), "q": hexc("#C4A3FB"),
+    "d": hexc("#283757"), "m": hexc("#38516E"), "t": hexc("#5FA6B6"),
+    "l": hexc("#98D7DF"), "s": hexc("#5E457C"), "v": hexc("#43436B"),
+    "g": hexc("#80DDFF", 44), "h": hexc("#C0F4FF", 135), "c": hexc("#5BFFE0"),
+}
+
+POD_OPEN = (
+    "..................",
+    "..................",
+    ".....oooooooo.....",
+    "...ooppppppppoo...",
+    "..oppqqqqqqqqppo..",
+    ".oppddddddddddppo.",
+    ".opdmmmmmmmmmmdpo.",
+    "opdmmmmmmmmmmmmdpo",
+    "opdttttttttttttdpo",
+    "opllllllllllllllpo",
+    "opsssssssssssssspo",
+    ".oppppppvvppppppo.",
+    "..ovvvvoooovvvvo..",
+    "...oooo....oooo...",
+)
+
+POD_CANOPY = (
+    ".....oooooooo.....",
+    "...ooggggggggoo...",
+    "..oggggggggghggo..",
+    ".ogggggggggghgggo.",
+    ".oggggggggggggggo.",
+    "oggggggggggggggggo",
+    "oggggggggggggggggo",
+    "oggggggggggggggggo",
+    "oggggggggggggggggo",
+    "opllllllllllllllpo",
+    ".......ccll.......",
+    "..................",
+    "..................",
+    "..................",
+)
 
 FONT = {  # 3x5 pixel font for chalkboard and machine label
     "P": ("111", "101", "111", "100", "100"),
@@ -381,6 +423,10 @@ def main():
     machine_on.save(os.path.join(out, "power_machine_on.png"))
     enc_back.save(os.path.join(out, "enclosure_back.png"))
     enc_front.save(os.path.join(out, "enclosure_front.png"))
+    for name, grid in (("sleeping_pod", POD_OPEN), ("sleeping_pod_canopy", POD_CANOPY)):
+        pod = Image.new("RGBA", (18, 14))
+        pod.putdata([POD_PALETTE[pixel] for row in grid for pixel in row])
+        pod.save(os.path.join(out, name + ".png"))
 
     hamster_img = Image.open(os.path.join(root, "assets", "pet", "hamster_normal.png")).convert("RGBA")
     sci_path = os.path.join(root, "assets", "sprites", "scientist_neutral.png")

@@ -1,6 +1,7 @@
 package core;
 
-import java.time.LocalDate;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +21,7 @@ import tasks.TaskStatus;
 public class GameManager {
     public static final int GOAL_BONUS_COINS = 50;
     public static final int GOAL_BONUS_HAPPINESS = 20;
-    public static final int NAP_HAPPINESS = 5;
+    public static final Duration NAP_COOLDOWN = Duration.ofMinutes(15);
 
     private final TaskManager taskManager;
     private final PlayerApi player;
@@ -29,7 +30,7 @@ public class GameManager {
     private final InventoryApi inventory;
     private final VisualSystemApi visualSystem;
     private final Map<String, Goal> goals = new LinkedHashMap<String, Goal>();
-    private LocalDate lastNapDate;
+    private Instant lastNapAt;
 
     public GameManager() {
         this(new TaskManager(), new PlaceholderPlayer(), new PlaceholderPet(), new PlaceholderScientist(), new PlaceholderInventory(), new PlaceholderVisualSystem());
@@ -57,26 +58,31 @@ public class GameManager {
         return item.apply(owned, pet);
     }
 
-    public boolean hasPetBedEquipped() {
-        return inventory instanceof Inventory owned && owned.isEquipped(Shop.PET_BED_ID);
+    public int getNapHappiness() {
+        if (!(inventory instanceof Inventory owned)) return 0;
+        if (owned.isEquipped(Shop.SLEEPING_POD_ID)) return 8;
+        return owned.isEquipped(Shop.PET_BED_ID) ? 5 : 0;
     }
 
-    public LocalDate getLastNapDate() { return lastNapDate; }
-    public void restoreLastNapDate(LocalDate date) { lastNapDate = date; }
+    public Instant getLastNapAt() { return lastNapAt; }
+    public void restoreLastNapAt(Instant time) { lastNapAt = time; }
 
-    public boolean hasNappedToday(LocalDate today) {
-        return lastNapDate != null && !today.isAfter(lastNapDate);
+    public Duration napCooldownRemaining(Instant now) {
+        if (lastNapAt == null) return Duration.ZERO;
+        Duration remaining = NAP_COOLDOWN.minus(Duration.between(lastNapAt, now));
+        return remaining.isNegative() ? Duration.ZERO : remaining;
     }
 
-    public ActionResult nap(LocalDate today) {
-        Objects.requireNonNull(today);
-        if (!hasPetBedEquipped()) return ActionResult.fail("Place the Pet Bed before napping.");
-        if (hasNappedToday(today)) return ActionResult.fail("The daily nap is already used.");
+    public ActionResult nap(Instant now) {
+        Objects.requireNonNull(now);
+        int reward = getNapHappiness();
+        if (reward == 0) return ActionResult.fail("Place the Pet Bed or Sleeping Pod before napping.");
+        if (!napCooldownRemaining(now).isZero()) return ActionResult.fail("The nap is still on cooldown.");
         int before = pet.getHappiness();
         if (before >= Pet.MAX_HAPPINESS) return ActionResult.fail("The pet is already at full happiness.");
 
-        pet.restoreHappiness(NAP_HAPPINESS);
-        lastNapDate = today;
+        pet.restoreHappiness(reward);
+        lastNapAt = now;
         return new ActionResult(true, "The pet took a nap.", 0, pet.getHappiness() - before, false);
     }
 

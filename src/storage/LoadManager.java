@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.time.LocalDate;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -123,7 +123,7 @@ public final class LoadManager {
         int change = happiness - game.getPet().getHappiness();
         if (change > 0) game.getPet().restoreHappiness(change);
         if (change < 0) game.getPet().applyPenalty(-change);
-        if (save.get("lastNapDate") != null) game.restoreLastNapDate(LocalDate.parse(string(save, "lastNapDate")));
+        if (save.get("lastNapAt") != null) game.restoreLastNapAt(Instant.parse(string(save, "lastNapAt")));
     }
 
     private static String itemId(String id) {

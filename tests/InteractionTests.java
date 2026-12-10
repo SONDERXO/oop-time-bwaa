@@ -30,7 +30,8 @@ public class InteractionTests {
         ok(!again.success, "petting blocked during cooldown");
         eq(52, h.getHappiness(), "no gain during cooldown");
         ok(pet.isOnCooldown(t0.plusSeconds(30)), "reports on cooldown");
-        ok(pet.secondsUntilReady(t0.plusSeconds(30)) > 0, "reports seconds left");
+        ok(pet.secondsUntilReady(t0) == 60 && again.message.contains("0m 30s"),
+                "pet cooldown starts at one minute and formats time remaining like Nap");
 
         ActionResult later = pet.perform(h, t0.plusSeconds(61));
         ok(later.success, "petting works after cooldown");
@@ -40,7 +41,8 @@ public class InteractionTests {
         Interaction asBase = play; // polymorphism through the base type
         ok(asBase.perform(h, t0).success, "play succeeds via base type");
         eq(58, h.getHappiness(), "play adds 4");
-        ok(!play.perform(h, t0.plusMinutes(4)).success, "play cooldown is longer than petting");
+        ActionResult earlyPlay = play.perform(h, t0.plusMinutes(4));
+        ok(!earlyPlay.success && earlyPlay.message.contains("1m 00s"), "play cooldown displays whole minutes with padded seconds");
         ok(play.perform(h, t0.plusMinutes(6)).success, "play works after its cooldown");
 
         Hamster full = new Hamster("Full", 100);

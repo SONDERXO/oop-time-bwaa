@@ -15,14 +15,17 @@ import inventory.ProtectiveItem;
 
 public class Shop {
     public static final String PET_BED_ID = "pet_bed";
+    public static final String SLEEPING_POD_ID = "sleeping-pod";
+    public static final String SNACK_ID = "snack";
+    public static final String FAVORITE_FOOD_ID = "favorite_food";
     private static final Shop SHARED_CATALOG = new Shop();
     private final Map<String, Item> catalog = new LinkedHashMap<String, Item>();
     private final Map<String, Item> legacyCatalog = new LinkedHashMap<>();
 
     public Shop() {
         // Food
-        add(new ConsumableItem("snack", "Snack", "Restores 15 happiness", 15, "snack", 15));
-        add(new ConsumableItem("favorite_food", "Favorite Food", "Restores 35 happiness", 30, "favorite_food", 35));
+        add(new ConsumableItem(SNACK_ID, "Snack", "Restores 15 happiness", 15, SNACK_ID, 15));
+        add(new ConsumableItem(FAVORITE_FOOD_ID, "Favorite Food", "Restores 35 happiness", 30, FAVORITE_FOOD_ID, 35));
         // Protection
         add(new ProtectiveItem("helmet", "Protective Helmet", "Halves next penalty", 50, "protective_helmet", ProtectiveItem.ProtectionKind.HALF_NEXT));
         add(new ProtectiveItem("distraction", "Scientist Distraction", "Blocks next penalty and consequence", 40, "scientist_distraction", ProtectiveItem.ProtectionKind.BLOCK_NEXT));
@@ -30,10 +33,10 @@ public class Shop {
         add(new CosmeticItem("top_hat", "Top Hat", "Cosmetic hat", 50, "top_hat", CosmeticItem.Slot.HAT));
         add(new CosmeticItem("sunglasses", "Sunglasses", "Cosmetic accessory", 25, "sunglasses", CosmeticItem.Slot.GLASSES));
         add(new CosmeticItem("rubber_duck", "Rubber Duck", "Enclosure decoration", 50, "rubber_duck", CosmeticItem.Slot.DECOR));
-        add(new CosmeticItem(PET_BED_ID, "Pet Bed", "Daily nap for +5 happiness", 100, PET_BED_ID, CosmeticItem.Slot.DECOR));
+        add(new CosmeticItem(PET_BED_ID, "Pet Bed", "Nap for +5 happiness", 100, PET_BED_ID, CosmeticItem.Slot.DECOR));
         add(new CosmeticItem("star-crown", "Star Crown", "Cosmetic hat", 70, "star-crown", CosmeticItem.Slot.HAT));
         add(new CosmeticItem("bow-tie", "Bow Tie", "Cosmetic accessory", 25, "bow-tie", CosmeticItem.Slot.HAT));
-        add(new CosmeticItem("sleeping-pod", "Sleeping Pod", "Enclosure furniture", 65, "sleeping-pod", CosmeticItem.Slot.DECOR));
+        add(new CosmeticItem(SLEEPING_POD_ID, "Sleeping Pod", "Nap for +8 happiness", 65, SLEEPING_POD_ID, CosmeticItem.Slot.DECOR));
         add(new CosmeticItem("potted-sprout", "Potted Sprout", "Enclosure decoration", 35, "potted-sprout", CosmeticItem.Slot.DECOR));
         addLegacyCosmetic("lab-goggles", "Lab Goggles", 45, CosmeticItem.Slot.GLASSES);
         addLegacyCosmetic("exercise-wheel", "Exercise Wheel", 50, CosmeticItem.Slot.DECOR);

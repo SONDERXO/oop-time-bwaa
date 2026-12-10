@@ -127,8 +127,9 @@ public class ShopPanel extends JPanel {
             if (!(gm.getPlayer() instanceof Player) || inv == null) {
                 JOptionPane.showMessageDialog(this, "Shop not available.", "Shop", JOptionPane.WARNING_MESSAGE); return;
             }
-            int answer = JOptionPane.showConfirmDialog(this,
-                    "Buy " + it.getName() + " for " + it.getPrice() + " coins?",
+            String prompt = "Buy " + it.getName() + " for " + it.getPrice() + " coins?";
+            if (it.getType() == ItemType.FOOD) prompt += "\nFood goes to the tray on Home.";
+            int answer = JOptionPane.showConfirmDialog(this, prompt,
                     "Confirm purchase", JOptionPane.OK_CANCEL_OPTION);
             if (answer != JOptionPane.OK_OPTION) return;
             ActionResult r = shop.purchaseItem(it.getId(), (Player) gm.getPlayer(), inv);

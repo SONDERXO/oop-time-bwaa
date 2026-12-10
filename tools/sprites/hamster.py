@@ -10,6 +10,7 @@ Writes (14x15 px, transparent background; these are the game assets):
     assets/pet/hamster_sulking.png    happiness 0-24
     assets/pet/hamster_master.png     same as normal (the master design, B01)
     assets/pet/hamster_<mood>_blink.png   blink frame for happy / normal / grumpy (B16)
+    assets/pet/hamster_sleeping*.png    side-lying nap and breathing poses
     docs/design/hamster_master_preview.png   normal, scaled up
     docs/design/hamster_moods_preview.png    all four moods side by side
 
@@ -106,6 +107,22 @@ SULKING = [
     "..oooooooooo..",
 ]
 
+# Side-lying pose: head on the left, with both frames anchored to the mattress.
+SLEEPING = [".............."] * 6 + [
+    "..oooo........",
+    ".ooppo...ooo..",
+    ".obbooooooboo.",
+    "oobbbbbbbbbbo.",
+    "obboobbbbbbbbo",
+    "onccpbccccbbbo",
+    "occcccbccccbbo",
+    ".occccbccccbo.",
+    "..oooooooooo..",
+]
+
+# Move the chest highlight one pixel on the inhale, keeping the silhouette still.
+SLEEPING_INHALE = SLEEPING[:10] + ["obboobbccbbbbo"] + SLEEPING[11:]
+
 MOODS = [
     ("happy", HAPPY),
     ("normal", NORMAL),
@@ -171,6 +188,8 @@ def main():
     for name, grid in MOODS:
         if name != "sulking":  # sulking eyes are already closed
             to_image(blink(grid)).save(os.path.join(pet_dir, "hamster_%s_blink.png" % name))
+    to_image(SLEEPING).save(os.path.join(pet_dir, "hamster_sleeping.png"))
+    to_image(SLEEPING_INHALE).save(os.path.join(pet_dir, "hamster_sleeping_inhale.png"))
     normal = dict(sprites)["normal"]
     normal.save(os.path.join(pet_dir, "hamster_master.png"))
     preview(normal).save(os.path.join(design_dir, "hamster_master_preview.png"))

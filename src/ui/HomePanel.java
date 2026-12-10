@@ -1,15 +1,21 @@
 package ui;
 
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.HierarchyEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.time.LocalDate;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
+import java.util.Objects;
 import javax.swing.*;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
@@ -43,6 +49,7 @@ public class HomePanel extends JPanel {
     private static final int ENC_X = 340;
     private static final int ENC_Y = 48;
     private static final int DECOR_BASE_Y = ENC_Y + 396;
+    private static final int POD_MATTRESS_Y = 10 * HAMSTER_SCALE;
     private static final int HAM_X = ENC_X + 172; // 196x210 sprite, centred, feet 28px above the enclosure bottom
     private static final int HAM_Y = ENC_Y + 182;
     private static final int EFFECT_PAD = 2;      // overlays have 2px of margin around the sprite
@@ -54,14 +61,19 @@ public class HomePanel extends JPanel {
     private static final int BLINK_MS = 170;
     private static final int SHAKE_MS = 700;
     private static final int SHAKE_PX = 10;
-    private static final String NAP_LABEL = "NAP +" + GameManager.NAP_HAPPINESS;
+    private static final int NAP_MS = 5000;
+    private static final int NAP_HOP_MS = 360;
+    private static final int NAP_BREATH_MS = 720;
+    private static final int FOOD_ICON_SIZE = 32;
 
     private final GameManager gm;
     private final JLabel backgroundLabel = new JLabel();
     private final JLabel machineLabel = new JLabel();
     private final JLabel enclosureBackLabel = new JLabel();
     private final JLabel decorLabel = new JLabel();
+    private final JLabel podCanopyLabel = new JLabel();
     private final JLabel hamsterLabel = new JLabel();
+    private final JLabel sleepLabel = new JLabel("Z", SwingConstants.CENTER);
     private final JLabel hatLabel = new JLabel();
     private final JLabel glassesLabel = new JLabel();
     private final JLabel effectLabel = new JLabel();
@@ -69,12 +81,17 @@ public class HomePanel extends JPanel {
     private final JLabel rewardLabel = new JLabel();
     private final JLabel enclosureFrontLabel = new JLabel();
     private final JLabel scientistLabel = new JLabel();
+    private final JLabel snackSlot = new JLabel();
+    private final JLabel favoriteFoodSlot = new JLabel();
+    private final JLabel foodDragLabel = new JLabel();
+    private final JLabel mouthTarget = new JLabel();
+    private final FullHappinessCue fullHappinessCue = new FullHappinessCue();
     private final JTextPane bubbleText = new JTextPane();
     private final JPanel bubble;
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
     private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
-    private final JButton napButton = PixelAssets.primaryButton(NAP_LABEL, 148, 44);
+    private final JButton napButton = PixelAssets.primaryButton("NAP", 148, 44);
     private final JTextPane feedback = new JTextPane();
     private final JPanel feedbackWrap = new JPanel(new GridBagLayout());
     private final Petting petting = new Petting();
@@ -102,6 +119,9 @@ public class HomePanel extends JPanel {
     private int shakeDx;
     private long nextBlinkAt = System.currentTimeMillis() + BLINK_EVERY_MS;
     private long shakeUntil;
+    private long napStartedAt = -1;
+    private String napFurniture;
+    private String draggedFood;
     private Runnable onChange = new Runnable() { @Override public void run() { refresh(); } };
     private Runnable consequenceDamageListener = () -> {};
 
@@ -112,6 +132,12 @@ public class HomePanel extends JPanel {
         setPreferredSize(new Dimension(W, H));
 
         // In a null layout the component added first is painted on top, so add front to back.
+        foodDragLabel.setVisible(false);
+        mouthTarget.setVisible(false);
+        add(foodDragLabel);
+        add(mouthTarget);
+        add(fullHappinessCue);
+
         pointer = new JPanel();
         pointer.setBackground(new Color(0xF4F4FA));
         pointer.setBorder(BorderFactory.createMatteBorder(0, 4, 4, 4, PixelAssets.OUTLINE));
@@ -138,6 +164,25 @@ public class HomePanel extends JPanel {
         bubble.add(bubbleText, gbc);
         add(bubble);
         setBubbleText("Excellent! My machine lives another day!");
+
+        JPanel foodTray = PixelAssets.panel(PixelAssets.NAVY, 3, 0);
+        foodTray.setLayout(null);
+        foodTray.setBounds(12, 42, 300, 142);
+        JLabel foodTitle = new JLabel("FOOD TRAY");
+        foodTitle.setFont(PixelAssets.FONT_12);
+        foodTitle.setForeground(PixelAssets.YELLOW);
+        foodTitle.setBounds(12, 9, 276, 16);
+        foodTray.add(foodTitle);
+        JLabel foodHint = new JLabel("Drag food to the hamster's mouth");
+        foodHint.setFont(PixelAssets.FONT_8);
+        foodHint.setForeground(PixelAssets.CLOUD);
+        foodHint.setBounds(12, 31, 276, 12);
+        foodTray.add(foodHint);
+        configureFoodSlot(snackSlot, Shop.SNACK_ID, 53);
+        configureFoodSlot(favoriteFoodSlot, Shop.FAVORITE_FOOD_ID, 95);
+        foodTray.add(snackSlot);
+        foodTray.add(favoriteFoodSlot);
+        add(foodTray);
 
         scientistLabel.setBounds(1000, 260, 144, 208); // 18x26 sprite at 8x, standing on the floor line
         add(scientistLabel);
@@ -184,6 +229,11 @@ public class HomePanel extends JPanel {
 
         add(glassesLabel);
         add(hatLabel);
+        sleepLabel.setFont(PixelAssets.FONT_12);
+        sleepLabel.setVisible(false);
+        add(sleepLabel);
+        podCanopyLabel.setVisible(false);
+        add(podCanopyLabel);
         hamsterLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         hamsterLabel.setToolTipText("Click to pet Bwaa");
         hamsterLabel.addMouseListener(new MouseAdapter() {
@@ -202,10 +252,11 @@ public class HomePanel extends JPanel {
         setIcon(backgroundLabel, "assets/lab/lab_background.png", LAB_SCALE);
         setIcon(enclosureBackLabel, "assets/lab/enclosure_back.png", LAB_SCALE);
         setIcon(enclosureFrontLabel, "assets/lab/enclosure_front.png", LAB_SCALE);
+        setIcon(podCanopyLabel, "assets/lab/sleeping_pod_canopy.png", HAMSTER_SCALE);
 
         petButton.addActionListener(e -> interact(petting));
         playButton.addActionListener(e -> interact(playing));
-        napButton.addActionListener(e -> showInteractionResult("NAP", gm.nap(LocalDate.now())));
+        napButton.addActionListener(e -> startNap());
 
         effectTimer = new javax.swing.Timer(EFFECT_MS, e -> {
             clearConsequence();
@@ -215,7 +266,11 @@ public class HomePanel extends JPanel {
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
             if (isShowing()) playNextConsequence();
-            else pauseConsequence();
+            else {
+                clearFoodDrag();
+                fullHappinessCue.setVisible(false);
+                pauseConsequence();
+            }
         });
         cooldownTimer = new javax.swing.Timer(1000, e -> updateButtons());
         rewardTimer = new javax.swing.Timer(REWARD_MS, e -> rewardLabel.setVisible(false));
@@ -259,17 +314,25 @@ public class HomePanel extends JPanel {
 
         // equipped items from the inventory, placed to fit the 14x15 hamster
         Inventory inv = (gm.getInventory() instanceof Inventory) ? (Inventory) gm.getInventory() : null;
+        String decor = inv == null ? null : inv.getEquippedDecor();
+        String equippedNapFurniture = gm.getNapHappiness() > 0 ? decor : null;
+        if (!Objects.equals(napFurniture, equippedNapFurniture)) {
+            napStartedAt = -1;
+            napFurniture = equippedNapFurniture;
+        }
         hatLabel.setIcon(null);
         glassesLabel.setIcon(null);
         decorLabel.setIcon(null);
         if (inv != null) {
-            String decor = inv.getEquippedDecor();
-            if (Shop.PET_BED_ID.equals(decor)) {
-                ImageIcon bed = iconFor(PixelAssets.itemPath(Shop.findItem(decor)), BED_SCALE);
-                if (bed != null) {
-                    decorLabel.setBounds(ENC_X + 16, DECOR_BASE_Y - bed.getIconHeight(),
-                            bed.getIconWidth(), bed.getIconHeight());
-                    decorLabel.setIcon(bed);
+            if (napFurniture != null) {
+                boolean pod = Shop.SLEEPING_POD_ID.equals(napFurniture);
+                ImageIcon furniture = pod ? iconFor("assets/lab/sleeping_pod.png", HAMSTER_SCALE)
+                        : iconFor(PixelAssets.itemPath(Shop.findItem(decor)), BED_SCALE);
+                if (furniture != null) {
+                    decorLabel.setBounds(ENC_X + 16, DECOR_BASE_Y - furniture.getIconHeight(),
+                            furniture.getIconWidth(), furniture.getIconHeight());
+                    decorLabel.setIcon(furniture);
+                    if (pod) podCanopyLabel.setBounds(decorLabel.getBounds());
                 }
             } else {
                 decorLabel.setBounds(ENC_X + 40, DECOR_BASE_Y - 80, 80, 80);
@@ -283,9 +346,12 @@ public class HomePanel extends JPanel {
             hatShown = false;
             glassesShown = false;
         }
-        boolean bedEquipped = gm.hasPetBedEquipped();
-        napButton.setVisible(bedEquipped);
-        feedbackWrap.setBounds(bedEquipped ? 824 : 664, 488, bedEquipped ? 400 : 560, 44);
+        boolean canNap = napFurniture != null;
+        napButton.setVisible(canNap);
+        refreshFoodSlot(snackSlot, Shop.SNACK_ID);
+        refreshFoodSlot(favoriteFoodSlot, Shop.FAVORITE_FOOD_ID);
+        if (gm.getPet().getHappiness() < Pet.MAX_HAPPINESS) fullHappinessCue.setVisible(false);
+        feedbackWrap.setBounds(canNap ? 824 : 664, 488, canNap ? 400 : 560, 44);
         layoutPet();
         updateButtons();
         revalidate();
@@ -313,9 +379,11 @@ public class HomePanel extends JPanel {
         happinessLossLabel.setVisible(pending.happinessLost() > 0);
         rewardLabel.setVisible(false);
         activeConsequence = pending;
+        napStartedAt = -1;
         bobUp = false;
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
         layoutPet();
+        updateButtons();
         setFeedbackText(consequence.getName().toUpperCase(Locale.ROOT) + "! " + consequence.getDescription(), PixelAssets.ORANGE);
         if (pending.happinessLost() > 0) consequenceDamageListener.run();
         effectTimer.restart();
@@ -335,6 +403,7 @@ public class HomePanel extends JPanel {
         shakeUntil = 0;
         shakeDx = 0;
         layoutPet();
+        updateButtons();
     }
 
     /** Hearts and sparkles around the pet for a moment, e.g. when a task is completed. */
@@ -342,16 +411,25 @@ public class HomePanel extends JPanel {
         BufferedImage overlay = PixelAssets.image("assets/pet/effects/reward_overlay.png");
         if (!suppressRewardSfx) AudioManager.playComplete();
         suppressRewardSfx = false;
-        if (overlay == null || activeConsequence != null) return;
+        if (overlay == null || activeConsequence != null || napStartedAt >= 0) return;
         rewardLabel.setIcon(iconFor("assets/pet/effects/reward_overlay.png", HAMSTER_SCALE));
         rewardLabel.setVisible(true);
         layoutPet();
         rewardTimer.restart();
     }
 
-    /** Advances the idle animation (bounce, blink, shake) to the given time; called by a timer, public for tests. */
+    /** Advances the pet animation to the given time; called by a timer, public for tests. */
     public void advanceAnimation(long now) {
         boolean changed = false;
+        if (napStartedAt >= 0) {
+            if (now - napStartedAt < NAP_MS) {
+                layoutNap(now);
+                return;
+            }
+            napStartedAt = -1;
+            updateButtons();
+            changed = true;
+        }
         // breathing bounce; a sulking pet stays still
         boolean bob = !isSulking() && (now / BOB_MS) % 2 == 1;
         if (bob != bobUp) { bobUp = bob; changed = true; }
@@ -366,10 +444,18 @@ public class HomePanel extends JPanel {
         int dx = now < shakeUntil ? (((now / 50) % 2 == 0) ? SHAKE_PX : -SHAKE_PX) : 0;
         if (dx != shakeDx) { shakeDx = dx; changed = true; }
         if (changed) layoutPet();
+        fullHappinessCue.advance(hamsterLabel.getBounds(), now);
     }
 
     /** Places the pet, its items and effects for the current mood, bounce, blink and shake. */
     private void layoutPet() {
+        if (napStartedAt >= 0) {
+            layoutNap(System.currentTimeMillis());
+            return;
+        }
+        sleepLabel.setVisible(false);
+        podCanopyLabel.setVisible(false);
+        hamsterLabel.setToolTipText("Click to pet Bwaa");
         int dx = shakeDx;
         int dy = bobUp ? -BOB_PX : 0;
         String path = PixelAssets.hamsterSpriteFor(activeConsequence != null ? "sulking" : moodKey);
@@ -379,6 +465,7 @@ public class HomePanel extends JPanel {
         }
         hamsterLabel.setIcon(iconFor(path, HAMSTER_SCALE));
         hamsterLabel.setBounds(HAM_X + dx, HAM_Y + dy, spriteW, spriteH);
+        if (foodDragLabel.isVisible()) updateMouthTarget();
         happinessLossLabel.setBounds(HAM_X + dx, HAM_Y + dy - 62, spriteW, 24);
         hatLabel.setVisible(hatShown);
         boolean bowTie = gm.getInventory() instanceof Inventory inventory && "bow-tie".equals(inventory.getEquippedHat());
@@ -388,6 +475,38 @@ public class HomePanel extends JPanel {
         int pad = EFFECT_PAD * HAMSTER_SCALE;
         effectLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
         rewardLabel.setBounds(HAM_X - pad + dx, HAM_Y - pad + dy, 252, 266);
+    }
+
+    private void layoutNap(long now) {
+        long elapsed = Math.max(0, Math.min(NAP_MS, now - napStartedAt));
+        long hopElapsed = Math.min(elapsed, NAP_MS - elapsed);
+        boolean pod = Shop.SLEEPING_POD_ID.equals(napFurniture);
+        int sleepX = decorLabel.getX() + (decorLabel.getWidth() - spriteW) / 2;
+        int mattressY = pod ? POD_MATTRESS_Y : decorLabel.getHeight() - 2 * BED_SCALE;
+        int sleepY = decorLabel.getY() + mattressY - spriteH;
+        podCanopyLabel.setVisible(pod && hopElapsed >= NAP_HOP_MS);
+
+        hatLabel.setVisible(false);
+        glassesLabel.setVisible(false);
+        hamsterLabel.setToolTipText("Taking a nap");
+        if (hopElapsed < NAP_HOP_MS) {
+            double progress = (double) hopElapsed / NAP_HOP_MS;
+            int x = HAM_X + (int) Math.round((sleepX - HAM_X) * progress);
+            int y = HAM_Y + (int) Math.round((sleepY - HAM_Y) * progress - 4 * BOB_PX * progress * (1 - progress));
+            hamsterLabel.setIcon(iconFor(PixelAssets.hamsterSpriteFor(moodKey), HAMSTER_SCALE));
+            hamsterLabel.setBounds(x, y, spriteW, spriteH);
+            sleepLabel.setVisible(false);
+            return;
+        }
+
+        boolean inhale = (elapsed - NAP_HOP_MS) / NAP_BREATH_MS % 2 == 1;
+        String pose = inhale ? "assets/pet/hamster_sleeping_inhale.png" : "assets/pet/hamster_sleeping.png";
+        hamsterLabel.setIcon(iconFor(pose, HAMSTER_SCALE));
+        hamsterLabel.setBounds(sleepX, sleepY, spriteW, spriteH);
+        int rise = (int) ((elapsed - NAP_HOP_MS) % 1200) / 60;
+        sleepLabel.setBounds(sleepX + 6 * HAMSTER_SCALE + rise / 2, sleepY + 4 * HAMSTER_SCALE - rise, 22, 22);
+        sleepLabel.setForeground(new Color(0xFF, 0xF0, 0xD2, 255 - 8 * rise));
+        sleepLabel.setVisible(true);
     }
 
     /** Sulking face: the pet's mood, or any time a punishment is playing. */
@@ -401,8 +520,24 @@ public class HomePanel extends JPanel {
 
     private void interact(Interaction interaction) {
         Pet pet = currentPet();
-        if (pet == null) return;
+        if (pet == null || napStartedAt >= 0 || showFullHappinessCue()) return;
         showInteractionResult(interaction.getName().toUpperCase(Locale.ROOT), interaction.perform(pet));
+    }
+
+    private void startNap() {
+        if (napStartedAt >= 0 || activeConsequence != null || decorLabel.getIcon() == null || showFullHappinessCue()) return;
+        ActionResult result = gm.nap(Instant.now());
+        if (!result.success) {
+            showInteractionResult("NAP", result);
+            return;
+        }
+        napStartedAt = System.currentTimeMillis();
+        clearFoodDrag();
+        shakeUntil = 0;
+        rewardLabel.setVisible(false);
+        rewardTimer.stop();
+        setFeedbackText("Nap restored " + result.happinessDelta + " happiness.", PixelAssets.LIME);
+        onChange.run();
     }
 
     private void showInteractionResult(String name, ActionResult result) {
@@ -421,37 +556,160 @@ public class HomePanel extends JPanel {
         else updateButtons();
     }
 
-    private void updateButtons() {
-        updateButton(petButton, "PET +2", petting);
-        updateButton(playButton, "PLAY +4", playing);
-        if (napButton.isVisible()) {
-            boolean used = gm.hasNappedToday(LocalDate.now());
-            boolean full = gm.getPet().getHappiness() >= Pet.MAX_HAPPINESS;
-            boolean ready = !used && !full;
-            napButton.setText(used ? "NAP USED" : full ? "MAX HAPPY" : NAP_LABEL);
-            napButton.setToolTipText(used ? "The next nap is available tomorrow"
-                    : "Nap to restore up to " + GameManager.NAP_HAPPINESS + " happiness once per day");
-            styleActionButton(napButton, ready);
+    private boolean showFullHappinessCue() {
+        if (gm.getPet().getHappiness() < Pet.MAX_HAPPINESS) return false;
+        fullHappinessCue.trigger(hamsterLabel.getBounds(), System.currentTimeMillis());
+        setFeedbackText("The hamster is already at full happiness.", PixelAssets.YELLOW);
+        return true;
+    }
+
+    private void configureFoodSlot(JLabel slot, String itemId, int y) {
+        String name = Shop.findItem(itemId).getName();
+        setEquipmentIcon(slot, itemId, FOOD_ICON_SIZE);
+        slot.setFont(PixelAssets.FONT_10);
+        slot.setBounds(12, y, 276, 38);
+        slot.setIconTextGap(10);
+        slot.setOpaque(true);
+        slot.setBackground(PixelAssets.SLATE);
+        styleFoodSlotFocus(slot, false);
+        slot.setToolTipText("Drag " + name + " to the hamster's mouth or press Enter to feed");
+        slot.addFocusListener(new FocusAdapter() {
+            @Override public void focusGained(FocusEvent event) { styleFoodSlotFocus(slot, true); }
+            @Override public void focusLost(FocusEvent event) { styleFoodSlotFocus(slot, false); }
+        });
+        slot.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0, true), "feed");
+        slot.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), "feed");
+        slot.getActionMap().put("feed", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent event) {
+                if (slot.isEnabled() && canFeed()) feed(itemId);
+            }
+        });
+        MouseAdapter drag = new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent event) {
+                if (slot.isEnabled()) slot.setBackground(PixelAssets.PURPLE);
+            }
+
+            @Override public void mouseExited(MouseEvent event) {
+                slot.setBackground(PixelAssets.SLATE);
+            }
+
+            @Override public void mousePressed(MouseEvent event) {
+                if (!SwingUtilities.isLeftMouseButton(event) || !slot.isEnabled() || !canFeed()) return;
+                draggedFood = itemId;
+                foodDragLabel.setIcon(slot.getIcon());
+            }
+
+            @Override public void mouseDragged(MouseEvent event) {
+                if (!itemId.equals(draggedFood)) return;
+                Point point = SwingUtilities.convertPoint(slot, event.getPoint(), HomePanel.this);
+                foodDragLabel.setBounds(point.x - FOOD_ICON_SIZE / 2, point.y - FOOD_ICON_SIZE / 2,
+                        FOOD_ICON_SIZE, FOOD_ICON_SIZE);
+                foodDragLabel.setVisible(true);
+                mouthTarget.setVisible(true);
+                updateMouthTarget();
+            }
+
+            @Override public void mouseReleased(MouseEvent event) {
+                if (!SwingUtilities.isLeftMouseButton(event) || !itemId.equals(draggedFood)) return;
+                Point point = SwingUtilities.convertPoint(slot, event.getPoint(), HomePanel.this);
+                boolean reachesMouth = foodDragLabel.isVisible() && mouthBounds().contains(point);
+                clearFoodDrag();
+                if (reachesMouth && canFeed()) feed(itemId);
+            }
+        };
+        slot.addMouseListener(drag);
+        slot.addMouseMotionListener(drag);
+    }
+
+    private void styleFoodSlotFocus(JLabel slot, boolean focused) {
+        slot.setBorder(BorderFactory.createCompoundBorder(
+                PixelAssets.line(2, focused ? PixelAssets.LIME : PixelAssets.OUTLINE),
+                BorderFactory.createEmptyBorder(0, 6, 0, 6)));
+    }
+
+    private void refreshFoodSlot(JLabel slot, String itemId) {
+        int count = gm.getInventory() instanceof Inventory inventory ? inventory.getCount(itemId) : 0;
+        slot.setText(Shop.findItem(itemId).getName() + " x" + count);
+        slot.setEnabled(count > 0);
+        slot.setFocusable(count > 0);
+        slot.setForeground(count > 0 ? PixelAssets.CLOUD : PixelAssets.MIST);
+        slot.setCursor(Cursor.getPredefinedCursor(count > 0 ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+    }
+
+    private Rectangle mouthBounds() {
+        return new Rectangle(hamsterLabel.getX() + 4 * HAMSTER_SCALE, hamsterLabel.getY() + 6 * HAMSTER_SCALE,
+                6 * HAMSTER_SCALE, 4 * HAMSTER_SCALE);
+    }
+
+    private void updateMouthTarget() {
+        Rectangle target = mouthBounds();
+        boolean overMouth = target.contains(foodDragLabel.getX() + FOOD_ICON_SIZE / 2, foodDragLabel.getY() + FOOD_ICON_SIZE / 2);
+        mouthTarget.setBounds(target);
+        mouthTarget.setBorder(BorderFactory.createLineBorder(overMouth ? PixelAssets.LIME : PixelAssets.GLASS, 2));
+    }
+
+    private void clearFoodDrag() {
+        draggedFood = null;
+        foodDragLabel.setVisible(false);
+        mouthTarget.setVisible(false);
+    }
+
+    private boolean canFeed() {
+        if (napStartedAt >= 0) {
+            setFeedbackText("The hamster is napping.", PixelAssets.MIST);
+            return false;
+        }
+        return !showFullHappinessCue();
+    }
+
+    private void feed(String itemId) {
+        ActionResult result = gm.useItem(itemId);
+        setFeedbackText(result.message, result.success ? PixelAssets.LIME : PixelAssets.YELLOW);
+        if (result.success) {
+            AudioManager.playSfx("pet");
+            suppressRewardSfx = true;
+            showReward();
+            onChange.run();
         }
     }
 
-    private void updateButton(JButton button, String label, Interaction interaction) {
+    private void updateButtons() {
+        updateButton(petButton, petting);
+        updateButton(playButton, playing);
+        if (napButton.isVisible()) {
+            Duration remaining = gm.napCooldownRemaining(Instant.now());
+            long seconds = remaining.toSeconds() + (remaining.getNano() > 0 ? 1 : 0);
+            boolean full = gm.getPet().getHappiness() >= Pet.MAX_HAPPINESS;
+            boolean available = napStartedAt < 0 && activeConsequence == null && decorLabel.getIcon() != null;
+            int reward = gm.getNapHappiness();
+            String label = "NAP +" + reward;
+            if (napStartedAt >= 0) label = "NAPPING...";
+            else if (full) label = "NAP FULL";
+            else if (seconds > 0) label = "NAP " + Interaction.formatCooldown(seconds);
+            napButton.setText(label);
+            napButton.setToolTipText("Restores up to " + reward + " happiness. "
+                    + GameManager.NAP_COOLDOWN.toMinutes() + "-minute cooldown.");
+            styleActionButton(napButton, available && !full && seconds == 0, available && full);
+        }
+    }
+
+    private void updateButton(JButton button, Interaction interaction) {
         Pet pet = currentPet();
         long wait = interaction.secondsUntilReady(LocalDateTime.now());
         boolean full = pet != null && pet.getHappiness() >= Pet.MAX_HAPPINESS;
-        boolean ready = wait == 0 && pet != null && !full;
-        if (full) {
-            button.setText("MAX HAPPY");
-        } else {
-            button.setText(ready ? label : "WAIT " + wait + "s");
-        }
-        styleActionButton(button, ready);
+        boolean available = pet != null && napStartedAt < 0;
+        String name = interaction.getName().toUpperCase(Locale.ROOT);
+        String label = name + " +" + interaction.getHappinessGain();
+        if (full) label = name + " FULL";
+        else if (wait > 0) label = name + " " + Interaction.formatCooldown(wait);
+        button.setText(label);
+        styleActionButton(button, available && !full && wait == 0, available && full);
     }
 
-    private void styleActionButton(JButton button, boolean ready) {
-        button.setEnabled(ready);
-        button.setBackground(ready ? PixelAssets.LIME : new Color(0x3B4160));
-        button.setForeground(ready ? PixelAssets.NAVY : PixelAssets.MIST);
+    private void styleActionButton(JButton button, boolean ready, boolean full) {
+        button.setEnabled(ready || full);
+        button.setBackground(ready ? PixelAssets.LIME : full ? PixelAssets.YELLOW : new Color(0x3B4160));
+        button.setForeground(button.isEnabled() ? PixelAssets.NAVY : PixelAssets.MIST);
     }
 
     private void setIcon(JLabel label, String path, int scale) {
@@ -468,6 +726,7 @@ public class HomePanel extends JPanel {
         cooldownTimer.stop();
         animTimer.stop();
         rewardTimer.stop();
+        fullHappinessCue.setVisible(false);
         pauseConsequence();
         super.removeNotify();
     }

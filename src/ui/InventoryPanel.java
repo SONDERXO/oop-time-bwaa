@@ -33,7 +33,7 @@ public class InventoryPanel extends JPanel {
         title.setFont(PixelAssets.FONT_18); title.setForeground(PixelAssets.YELLOW);
         title.setBounds(32, 28, 140, 24); add(title);
 
-        add(tab("ALL", 192, 100)); add(tab("FOOD", 312, 100)); add(tab("PROTECTION", 432, 160)); add(tab("COSMETIC", 612, 140));
+        add(tab("ALL", 192, 100)); add(tab("PROTECTION", 312, 160)); add(tab("COSMETIC", 492, 140));
 
         grid.setBackground(PixelAssets.SLATE);
         JScrollPane scroll = new JScrollPane(grid);
@@ -80,13 +80,14 @@ public class InventoryPanel extends JPanel {
         List<Item> items = new ArrayList<Item>();
         for (String id : inv == null ? List.<String>of() : inv.getOwnedItemIds()) {
             Item it = shop.getItem(id);
-            if (it != null && ("all".equals(filter) || it.getType().name().toLowerCase().equals(filter))) items.add(it);
+            if (it != null && it.getType() != ItemType.FOOD
+                    && ("all".equals(filter) || it.getType().name().toLowerCase().equals(filter))) items.add(it);
         }
         for (final Item it : items) grid.add(card(it, inv));
         if (items.isEmpty()) {
             JPanel p = new JPanel(new BorderLayout());
             p.setBackground(PixelAssets.SLATE);
-            JLabel empty = new JLabel("No items owned yet. Visit the shop!");
+            JLabel empty = new JLabel("No items in this view. Food is in the tray on Home.");
             empty.setFont(PixelAssets.FONT_10); empty.setForeground(PixelAssets.MIST);
             empty.setBorder(BorderFactory.createEmptyBorder(20,8,8,8));
             p.add(empty, BorderLayout.NORTH);
@@ -133,7 +134,6 @@ public class InventoryPanel extends JPanel {
     }
 
     private String actionLabel(Item it, Inventory inv) {
-        if (it.getType() == ItemType.FOOD) return "USE";
         if (it.getType() == ItemType.PROTECTION) return "ACTIVATE";
         if (it instanceof CosmeticItem) {
             CosmeticItem c = (CosmeticItem) it;

@@ -2,6 +2,7 @@ package pet;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import core.ActionResult;
 
@@ -32,7 +33,12 @@ public abstract class Interaction {
     public long secondsUntilReady(LocalDateTime now) {
         if (!isOnCooldown(now)) return 0;
         if (now == null) now = LocalDateTime.now();
-        return Duration.between(now, lastUsed.plus(getCooldown())).getSeconds() + 1;
+        Duration remaining = Duration.between(now, lastUsed.plus(getCooldown()));
+        return remaining.toSeconds() + (remaining.getNano() > 0 ? 1 : 0);
+    }
+
+    public static String formatCooldown(long seconds) {
+        return String.format(Locale.ROOT, "%dm %02ds", seconds / 60, seconds % 60);
     }
 
     public ActionResult perform(Pet pet) { return perform(pet, LocalDateTime.now()); }
@@ -44,7 +50,7 @@ public abstract class Interaction {
             return ActionResult.fail(pet.getName() + " is already as happy as can be!");
         }
         if (isOnCooldown(now)) {
-            return ActionResult.fail(getName() + " is on cooldown (" + secondsUntilReady(now) + "s left).");
+            return ActionResult.fail(getName() + " is on cooldown (" + formatCooldown(secondsUntilReady(now)) + " left).");
         }
         int before = pet.getHappiness();
         pet.restoreHappiness(getHappinessGain());
