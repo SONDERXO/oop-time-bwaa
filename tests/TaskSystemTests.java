@@ -1,8 +1,12 @@
 import java.awt.Component;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -67,6 +71,7 @@ public class TaskSystemTests {
         eq(1, tm2.filterByStatus("completed").size(), "filter completed");
         eq(1, tm2.filterByStatus("failed").size(), "filter failed");
         SwingUtilities.invokeAndWait(TaskSystemTests::verifyTypedDeadline);
+        verifyFailedNoticeFade();
         verifyDueSoon();
 
         core.PlaceholderPlayer player = new core.PlaceholderPlayer();
@@ -286,6 +291,35 @@ public class TaskSystemTests {
         JPanel row = (JPanel) rows.getComponent(0);
         ok(Arrays.stream(row.getComponents()).anyMatch(component -> component instanceof javax.swing.JLabel label
                 && "Typed deadline".equals(label.getText())), "failed notice opens the failed task list");
+    }
+
+    private static void verifyFailedNoticeFade() throws Exception {
+        CountDownLatch hidden = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> {
+            core.GameManager game = new core.GameManager();
+            LocalDateTime now = LocalDateTime.now();
+            game.getTaskManager().createTask("easy", "Previously failed", "", now.minusMinutes(1));
+            game.processExpirations(now);
+            ui.TopBar topBar = new ui.TopBar(game);
+            JButton notice = Arrays.stream(topBar.getComponents())
+                    .filter(JButton.class::isInstance).map(JButton.class::cast)
+                    .filter(button -> "View tasks that missed their deadline".equals(button.getToolTipText()))
+                    .findFirst().orElseThrow();
+            ok(!notice.isVisible(), "previously failed tasks do not show a popup when opening the game");
+            notice.addComponentListener(new ComponentAdapter() {
+                @Override public void componentHidden(ComponentEvent event) {
+                    topBar.refresh();
+                    ok(!notice.isVisible(), "refreshing after the fade does not show the same failure again");
+                    hidden.countDown();
+                }
+            });
+            game.getTaskManager().createTask("easy", "New failure", "", now.minusSeconds(1));
+            game.processExpirations(now);
+            topBar.refresh();
+            ok(notice.isVisible() && "FAILED (1)".equals(notice.getText()),
+                    "popup counts newly failed tasks");
+        });
+        ok(hidden.await(7, TimeUnit.SECONDS), "failed task popup hides automatically");
     }
 
     private static void verifyDueSoon() {

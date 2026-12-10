@@ -3,18 +3,41 @@ package ui;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import javax.swing.*;
 
 import core.GameManager;
 import pet.Pet;
 import core.Player;
+import tasks.Task;
 
 public class TopBar extends JPanel {
+    private static final int FAILED_NOTICE_HOLD_MS = 3000;
+    private static final long FAILED_NOTICE_FADE_NANOS = 1_000_000_000L;
+
     private final GameManager gm;
     private final JLabel coinLabel = new JLabel("0");
     private final JLabel happyLabel = new JLabel("100/100");
     private final JButton deadlineNotice = PixelAssets.primaryButton("", 204, 36);
-    private final JButton failedNotice = PixelAssets.primaryButton("", 112, 36);
+    private final JButton failedNotice = new JButton() {
+        @Override protected void paintComponent(Graphics graphics) {
+            graphics.setColor(getBackground());
+            graphics.fillRect(0, 0, getWidth(), getHeight());
+            super.paintComponent(graphics);
+        }
+
+        @Override public void paint(Graphics graphics) {
+            Graphics2D faded = (Graphics2D) graphics.create();
+            faded.setComposite(AlphaComposite.SrcOver.derive(failedNoticeOpacity));
+            super.paint(faded);
+            faded.dispose();
+        }
+    };
+    private final Timer failedNoticeTimer = new Timer(30, e -> updateFailedNoticeFade());
+    private Set<String> failedTaskIds;
+    private long failedNoticeStartedAt;
+    private float failedNoticeOpacity = 1;
     private final HappinessBar bar = new HappinessBar();
 
     public TopBar(GameManager gm) {
@@ -33,7 +56,14 @@ public class TopBar extends JPanel {
         failedNotice.setBounds(310, 18, 112, 36);
         failedNotice.setFont(PixelAssets.FONT_9);
         failedNotice.setBackground(PixelAssets.ORANGE);
+        failedNotice.setForeground(PixelAssets.NAVY);
+        failedNotice.setBorder(BorderFactory.createLineBorder(PixelAssets.OUTLINE, 3));
+        failedNotice.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        failedNotice.setFocusPainted(false);
+        failedNotice.setOpaque(false);
         failedNotice.setToolTipText("View tasks that missed their deadline");
+        failedNotice.setVisible(false);
+        failedNoticeTimer.setInitialDelay(FAILED_NOTICE_HOLD_MS);
         add(failedNotice);
 
         JLabel hapTitle = new JLabel("HAPPINESS");
@@ -67,6 +97,7 @@ public class TopBar extends JPanel {
         coinLabel.setBounds(1152, 24, 100, 24);
         add(coinLabel);
 
+        failedTaskIds = currentFailedTaskIds();
         refresh();
     }
 
@@ -94,13 +125,50 @@ public class TopBar extends JPanel {
         coinLabel.setText(String.valueOf(coins));
         happyLabel.setText(happiness + "/100");
         bar.setValue(happiness);
-        int failed = gm.getTaskManager().filterByStatus("failed").size();
-        failedNotice.setVisible(failed > 0);
-        failedNotice.setText("FAILED (" + failed + ")");
+        Set<String> currentFailed = currentFailedTaskIds();
+        int newFailures = 0;
+        for (String taskId : currentFailed) {
+            if (!failedTaskIds.contains(taskId)) newFailures++;
+        }
+        failedTaskIds = currentFailed;
+        if (newFailures > 0) showFailedNotice(newFailures);
         int dueSoon = gm.getTaskManager().listDueSoon(LocalDateTime.now()).size();
         deadlineNotice.setVisible(dueSoon > 0);
         deadlineNotice.setText(dueSoon == 1 ? "1 TASK DUE SOON" : dueSoon + " TASKS DUE SOON");
         repaint();
+    }
+
+    private Set<String> currentFailedTaskIds() {
+        Set<String> ids = new HashSet<>();
+        for (Task task : gm.getTaskManager().filterByStatus("failed")) {
+            ids.add(task.getTaskId());
+        }
+        return ids;
+    }
+
+    private void showFailedNotice(int count) {
+        failedNotice.setText("FAILED (" + count + ")");
+        failedNoticeStartedAt = System.nanoTime();
+        failedNoticeOpacity = 1;
+        failedNotice.setVisible(true);
+        failedNoticeTimer.restart();
+    }
+
+    private void updateFailedNoticeFade() {
+        long fadingFor = System.nanoTime() - failedNoticeStartedAt - FAILED_NOTICE_HOLD_MS * 1_000_000L;
+        if (fadingFor >= FAILED_NOTICE_FADE_NANOS) {
+            failedNoticeTimer.stop();
+            failedNotice.setVisible(false);
+        } else if (fadingFor > 0) {
+            failedNoticeOpacity = 1 - (float) fadingFor / FAILED_NOTICE_FADE_NANOS;
+            failedNotice.repaint();
+        }
+    }
+
+    @Override public void removeNotify() {
+        failedNoticeTimer.stop();
+        failedNotice.setVisible(false);
+        super.removeNotify();
     }
 
     static class HappinessBar extends JPanel {
