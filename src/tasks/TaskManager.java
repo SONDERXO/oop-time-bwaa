@@ -2,6 +2,7 @@ package tasks;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +101,15 @@ public class TaskManager {
             if (t.getStatus() == wanted) result.add(t);
         }
         return result;
+    }
+
+    public List<Task> listDueSoon(LocalDateTime now) {
+        LocalDateTime cutoff = now.plusHours(1);
+        return tasks.values().stream()
+                .filter(task -> task.getStatus() == TaskStatus.ACTIVE && task.getDeadline() != null)
+                .filter(task -> !task.getDeadline().isBefore(now) && !task.getDeadline().isAfter(cutoff))
+                .sorted(Comparator.comparing(Task::getDeadline))
+                .toList();
     }
 
     public TaskStatus getStatus(String taskId, LocalDateTime now) {

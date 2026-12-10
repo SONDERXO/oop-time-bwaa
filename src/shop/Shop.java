@@ -14,6 +14,7 @@ import inventory.Item;
 import inventory.ProtectiveItem;
 
 public class Shop {
+    public static final String PET_BED_ID = "pet_bed";
     private static final Shop SHARED_CATALOG = new Shop();
     private final Map<String, Item> catalog = new LinkedHashMap<String, Item>();
     private final Map<String, Item> legacyCatalog = new LinkedHashMap<>();
@@ -29,7 +30,7 @@ public class Shop {
         add(new CosmeticItem("top_hat", "Top Hat", "Cosmetic hat", 50, "top_hat", CosmeticItem.Slot.HAT));
         add(new CosmeticItem("sunglasses", "Sunglasses", "Cosmetic accessory", 25, "sunglasses", CosmeticItem.Slot.GLASSES));
         add(new CosmeticItem("rubber_duck", "Rubber Duck", "Enclosure decoration", 50, "rubber_duck", CosmeticItem.Slot.DECOR));
-        add(new CosmeticItem("pet_bed", "Pet Bed", "Enclosure furniture", 100, "pet_bed", CosmeticItem.Slot.DECOR));
+        add(new CosmeticItem(PET_BED_ID, "Pet Bed", "Daily nap for +5 happiness", 100, PET_BED_ID, CosmeticItem.Slot.DECOR));
         add(new CosmeticItem("star-crown", "Star Crown", "Cosmetic hat", 70, "star-crown", CosmeticItem.Slot.HAT));
         add(new CosmeticItem("bow-tie", "Bow Tie", "Cosmetic accessory", 25, "bow-tie", CosmeticItem.Slot.HAT));
         add(new CosmeticItem("sleeping-pod", "Sleeping Pod", "Enclosure furniture", 65, "sleeping-pod", CosmeticItem.Slot.DECOR));

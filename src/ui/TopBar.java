@@ -2,6 +2,7 @@ package ui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.time.LocalDateTime;
 import javax.swing.*;
 
 import core.GameManager;
@@ -12,6 +13,7 @@ public class TopBar extends JPanel {
     private final GameManager gm;
     private final JLabel coinLabel = new JLabel("0");
     private final JLabel happyLabel = new JLabel("100/100");
+    private final JButton deadlineNotice = PixelAssets.primaryButton("", 204, 36);
     private final HappinessBar bar = new HappinessBar();
 
     public TopBar(GameManager gm) {
@@ -41,6 +43,12 @@ public class TopBar extends JPanel {
         happyLabel.setBounds(810, 30, 80, 14);
         add(happyLabel);
 
+        deadlineNotice.setBounds(900, 18, 204, 36);
+        deadlineNotice.setFont(PixelAssets.FONT_9);
+        deadlineNotice.setBackground(PixelAssets.ORANGE);
+        deadlineNotice.setToolTipText("View active tasks due within the next hour");
+        add(deadlineNotice);
+
         JLabel coinIcon = new JLabel();
         BufferedImage coin = PixelAssets.image("assets/items/coin.png");
         if (coin != null) coinIcon.setIcon(new ImageIcon(PixelAssets.scaleNearest(coin, 24, 24)));
@@ -55,6 +63,13 @@ public class TopBar extends JPanel {
         refresh();
     }
 
+    public void setDeadlineNoticeAction(Runnable action) {
+        deadlineNotice.addActionListener(e -> {
+            AudioManager.playClick();
+            action.run();
+        });
+    }
+
     public void refresh() {
         int coins = 0;
         int happiness = 100;
@@ -65,6 +80,9 @@ public class TopBar extends JPanel {
         coinLabel.setText(String.valueOf(coins));
         happyLabel.setText(happiness + "/100");
         bar.setValue(happiness);
+        int dueSoon = gm.getTaskManager().listDueSoon(LocalDateTime.now()).size();
+        deadlineNotice.setVisible(dueSoon > 0);
+        deadlineNotice.setText(dueSoon == 1 ? "1 TASK DUE SOON" : dueSoon + " TASKS DUE SOON");
         repaint();
     }
 

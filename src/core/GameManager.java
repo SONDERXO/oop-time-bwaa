@@ -1,14 +1,17 @@
 package core;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import goals.Goal;
 import inventory.Inventory;
 import inventory.Item;
+import pet.Pet;
 import shop.Shop;
 import tasks.Task;
 import tasks.TaskManager;
@@ -17,6 +20,7 @@ import tasks.TaskStatus;
 public class GameManager {
     public static final int GOAL_BONUS_COINS = 50;
     public static final int GOAL_BONUS_HAPPINESS = 20;
+    public static final int NAP_HAPPINESS = 5;
 
     private final TaskManager taskManager;
     private final PlayerApi player;
@@ -25,6 +29,7 @@ public class GameManager {
     private final InventoryApi inventory;
     private final VisualSystemApi visualSystem;
     private final Map<String, Goal> goals = new LinkedHashMap<String, Goal>();
+    private LocalDate lastNapDate;
 
     public GameManager() {
         this(new TaskManager(), new PlaceholderPlayer(), new PlaceholderPet(), new PlaceholderScientist(), new PlaceholderInventory(), new PlaceholderVisualSystem());
@@ -50,6 +55,29 @@ public class GameManager {
         if (item == null) return ActionResult.fail("Item not found.");
         if (!(inventory instanceof Inventory owned)) return ActionResult.fail("Inventory not available.");
         return item.apply(owned, pet);
+    }
+
+    public boolean hasPetBedEquipped() {
+        return inventory instanceof Inventory owned && owned.isEquipped(Shop.PET_BED_ID);
+    }
+
+    public LocalDate getLastNapDate() { return lastNapDate; }
+    public void restoreLastNapDate(LocalDate date) { lastNapDate = date; }
+
+    public boolean hasNappedToday(LocalDate today) {
+        return lastNapDate != null && !today.isAfter(lastNapDate);
+    }
+
+    public ActionResult nap(LocalDate today) {
+        Objects.requireNonNull(today);
+        if (!hasPetBedEquipped()) return ActionResult.fail("Place the Pet Bed before napping.");
+        if (hasNappedToday(today)) return ActionResult.fail("The daily nap is already used.");
+        int before = pet.getHappiness();
+        if (before >= Pet.MAX_HAPPINESS) return ActionResult.fail("The pet is already at full happiness.");
+
+        pet.restoreHappiness(NAP_HAPPINESS);
+        lastNapDate = today;
+        return new ActionResult(true, "The pet took a nap.", 0, pet.getHappiness() - before, false);
     }
 
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }

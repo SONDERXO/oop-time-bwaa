@@ -2,6 +2,7 @@ import java.awt.Component;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -66,6 +67,7 @@ public class TaskSystemTests {
         eq(1, tm2.filterByStatus("completed").size(), "filter completed");
         eq(1, tm2.filterByStatus("failed").size(), "filter failed");
         SwingUtilities.invokeAndWait(TaskSystemTests::verifyTypedDeadline);
+        verifyDueSoon();
 
         core.PlaceholderPlayer player = new core.PlaceholderPlayer();
         core.PlaceholderPet pet = new core.PlaceholderPet();
@@ -168,5 +170,21 @@ public class TaskSystemTests {
         ok(game.processExpirations(deadline.minusSeconds(1)).isEmpty(), "task is active before the typed deadline");
         game.processExpirations(deadline.plusSeconds(1));
         ok(game.getTaskManager().filterByStatus("failed").contains(task), "easy task appears in Failed after the typed deadline");
+    }
+
+    private static void verifyDueSoon() {
+        tasks.TaskManager manager = new tasks.TaskManager();
+        LocalDateTime now = LocalDateTime.of(2026, 12, 10, 10, 0);
+        tasks.Task atCutoff = manager.createTask("hard", "At cutoff", "", now.plusHours(1));
+        tasks.Task next = manager.createTask("medium", "Next due", "", now.plusMinutes(5));
+        tasks.Task later = manager.createTask("easy", "After cutoff", "", now.plusHours(1).plusSeconds(1));
+        manager.createTask("easy", "Past due", "", now.minusSeconds(1));
+        manager.createTask("easy", "Already finished", "", now.plusMinutes(10)).markCompleted(now);
+        manager.createTask("easy", "Already failed", "", now.plusMinutes(15)).markFailed();
+
+        ok(manager.listDueSoon(now).equals(List.of(next, atCutoff)),
+                "due soon includes only active tasks within one hour, in deadline order");
+        ok(manager.listDueSoon(now.plusMinutes(6)).equals(List.of(atCutoff, later)),
+                "due soon updates when deadlines enter or leave the one-hour window");
     }
 }

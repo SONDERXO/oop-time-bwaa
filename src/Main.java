@@ -122,6 +122,11 @@ public class Main {
                         cards.show(content, screen);
                     }
                 });
+                topBar.setDeadlineNoticeAction(() -> {
+                    tasksPanel.showDueSoon();
+                    nav.setActive("TASKS");
+                    cards.show(content, "TASKS");
+                });
                 visuals.setConsequenceListener((consequence, happinessLost) -> {
                     if (!home.isShowing()) nav.setHomeConsequencePending(true);
                     home.showConsequence(consequence, happinessLost);
@@ -133,13 +138,15 @@ public class Main {
 
                 // periodic expiration check (A05 hook) - also applies failure penalties via GameManager
                 final Timer expirationTimer = new Timer(5000, e -> {
-                    if (!gm.processExpirations(LocalDateTime.now()).isEmpty()) {
+                    LocalDateTime now = LocalDateTime.now();
+                    if (!gm.processExpirations(now).isEmpty()) {
                         tasksPanel.refresh();
                         goalsPanel.refresh();
                         onChange.run();
                     } else {
                         // keep time-sensitive UI fresh
                         topBar.refresh();
+                        tasksPanel.refreshDueSoon(now);
                         home.repaint();
                     }
                 });

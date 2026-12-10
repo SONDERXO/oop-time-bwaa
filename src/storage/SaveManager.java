@@ -12,6 +12,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -28,10 +29,12 @@ public final class SaveManager {
         equipped.put("GLASSES", inventory.getEquippedGlasses());
         equipped.put("DECOR", inventory.getEquippedDecor());
         equipped.put("BACKGROUND", inventory.getEquippedBackground());
+        LocalDate lastNap = game.getLastNapDate();
         Map<String, Object> save = fields(
             "version", VERSION,
             "coins", ((Player) game.getPlayer()).getCoins(),
             "happiness", game.getPet().getHappiness(),
+            "lastNapDate", lastNap == null ? null : lastNap.toString(),
             "petName", game.getPet() instanceof Pet pet ? pet.getName() : null,
             "scientistMessage", game.getScientist() instanceof Scientist scientist ? scientist.getLastMessage() : null,
             "tasks", game.getTaskManager().listTasks().stream().map(SaveManager::task).toList(),

@@ -7,6 +7,7 @@ import inventory.Inventory;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import javax.sound.sampled.AudioSystem;
 import pet.Hamster;
@@ -24,6 +25,7 @@ public class Member3IntegrationTests {
         Path dir = Files.createTempDirectory("member3-integration-");
         try {
             run(dir);
+            verifyNap(dir.resolve("game.json"));
         } finally {
             Files.deleteIfExists(dir.resolve("game.json"));
             Files.deleteIfExists(dir.resolve("savegame.properties"));
@@ -165,6 +167,32 @@ public class Member3IntegrationTests {
     private static GameManager newGame(VisualSystemApi visuals) {
         return new GameManager(new TaskManager(), new Player(), new Hamster("Bwaa", 20),
                 new Scientist(), new Inventory(), visuals);
+    }
+
+    private static void verifyNap(Path save) throws Exception {
+        RecordingVisuals visuals = new RecordingVisuals();
+        GameManager game = newGame(visuals);
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        Inventory inventory = (Inventory) game.getInventory();
+        inventory.addItem(Shop.PET_BED_ID);
+        check(!game.nap(today).success, "owning the bed alone does not unlock a nap");
+        game.useItem(Shop.PET_BED_ID);
+        game.getPet().restoreHappiness(80);
+        check(!game.nap(today).success && game.getLastNapDate() == null, "full happiness does not use the nap");
+        game.getPet().applyPenalty(10);
+        check(game.nap(today).happinessDelta == 5 && game.getPet().getHappiness() == 95, "nap restores five happiness");
+        game.useItem(Shop.PET_BED_ID);
+        game.useItem(Shop.PET_BED_ID);
+        check(!game.nap(today).success, "replacing the bed does not reset the nap");
+
+        new SaveManager(save).saveGame(game, new SettingsManager());
+        LoadManager.Result loaded = new LoadManager(save, null).loadGame(() -> newGame(visuals));
+        check(loaded.status() == LoadManager.Status.LOADED, "nap save loads");
+        GameManager reopened = loaded.game();
+        check(reopened.hasPetBedEquipped() && !reopened.nap(today).success, "daily nap limit survives restart");
+        reopened.getPet().restoreHappiness(3);
+        check(reopened.nap(today.plusDays(1)).happinessDelta == 2 && reopened.getPet().getHappiness() == 100,
+                "nap resets the next day and caps the actual gain at full happiness");
     }
 
     private static void check(boolean condition, String message) {

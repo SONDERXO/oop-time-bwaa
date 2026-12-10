@@ -5,6 +5,7 @@ import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -53,6 +54,7 @@ public class HomePanel extends JPanel {
     private static final int BLINK_MS = 170;
     private static final int SHAKE_MS = 700;
     private static final int SHAKE_PX = 10;
+    private static final String NAP_LABEL = "NAP +" + GameManager.NAP_HAPPINESS;
 
     private final GameManager gm;
     private final JLabel backgroundLabel = new JLabel();
@@ -72,6 +74,7 @@ public class HomePanel extends JPanel {
     private final JPanel pointer;
     private final JButton petButton = PixelAssets.primaryButton("PET +2", 148, 44);
     private final JButton playButton = PixelAssets.primaryButton("PLAY +4", 148, 44);
+    private final JButton napButton = PixelAssets.primaryButton(NAP_LABEL, 148, 44);
     private final JTextPane feedback = new JTextPane();
     private final JPanel feedbackWrap = new JPanel(new GridBagLayout());
     private final Petting petting = new Petting();
@@ -145,6 +148,8 @@ public class HomePanel extends JPanel {
         playButton.setToolTipText("Play with Bwaa for +4 happiness (5 min cooldown)");
         add(petButton);
         add(playButton);
+        napButton.setBounds(660, 488, 148, 44);
+        add(napButton);
 
         feedbackWrap.setOpaque(false);
         feedbackWrap.setBounds(664, 488, 560, 44); // same vertical band as buttons
@@ -200,6 +205,7 @@ public class HomePanel extends JPanel {
 
         petButton.addActionListener(e -> interact(petting));
         playButton.addActionListener(e -> interact(playing));
+        napButton.addActionListener(e -> showInteractionResult("NAP", gm.nap(LocalDate.now())));
 
         effectTimer = new javax.swing.Timer(EFFECT_MS, e -> {
             clearConsequence();
@@ -258,7 +264,7 @@ public class HomePanel extends JPanel {
         decorLabel.setIcon(null);
         if (inv != null) {
             String decor = inv.getEquippedDecor();
-            if ("pet_bed".equals(decor)) {
+            if (Shop.PET_BED_ID.equals(decor)) {
                 ImageIcon bed = iconFor(PixelAssets.itemPath(Shop.findItem(decor)), BED_SCALE);
                 if (bed != null) {
                     decorLabel.setBounds(ENC_X + 16, DECOR_BASE_Y - bed.getIconHeight(),
@@ -277,6 +283,9 @@ public class HomePanel extends JPanel {
             hatShown = false;
             glassesShown = false;
         }
+        boolean bedEquipped = gm.hasPetBedEquipped();
+        napButton.setVisible(bedEquipped);
+        feedbackWrap.setBounds(bedEquipped ? 824 : 664, 488, bedEquipped ? 400 : 560, 44);
         layoutPet();
         updateButtons();
         revalidate();
@@ -393,14 +402,17 @@ public class HomePanel extends JPanel {
     private void interact(Interaction interaction) {
         Pet pet = currentPet();
         if (pet == null) return;
-        ActionResult result = interaction.perform(pet);
+        showInteractionResult(interaction.getName().toUpperCase(Locale.ROOT), interaction.perform(pet));
+    }
+
+    private void showInteractionResult(String name, ActionResult result) {
         if (result.success) {
             AudioManager.playSfx("pet");
             suppressRewardSfx = true;
             showReward();
             if (activeConsequence == null) shakeUntil = System.currentTimeMillis() + 350; // small happy shake
             String gain = result.happinessDelta > 0 ? " (+" + result.happinessDelta + " happiness)" : "";
-            setFeedbackText(interaction.getName().toUpperCase() + "! " + result.message + gain, PixelAssets.LIME);
+            setFeedbackText(name + "! " + result.message + gain, PixelAssets.LIME);
             setBubbleText(result.message);
         } else {
             setFeedbackText(result.message, PixelAssets.YELLOW);
@@ -412,6 +424,15 @@ public class HomePanel extends JPanel {
     private void updateButtons() {
         updateButton(petButton, "PET +2", petting);
         updateButton(playButton, "PLAY +4", playing);
+        if (napButton.isVisible()) {
+            boolean used = gm.hasNappedToday(LocalDate.now());
+            boolean full = gm.getPet().getHappiness() >= Pet.MAX_HAPPINESS;
+            boolean ready = !used && !full;
+            napButton.setText(used ? "NAP USED" : full ? "MAX HAPPY" : NAP_LABEL);
+            napButton.setToolTipText(used ? "The next nap is available tomorrow"
+                    : "Nap to restore up to " + GameManager.NAP_HAPPINESS + " happiness once per day");
+            styleActionButton(napButton, ready);
+        }
     }
 
     private void updateButton(JButton button, String label, Interaction interaction) {
@@ -419,12 +440,16 @@ public class HomePanel extends JPanel {
         long wait = interaction.secondsUntilReady(LocalDateTime.now());
         boolean full = pet != null && pet.getHappiness() >= Pet.MAX_HAPPINESS;
         boolean ready = wait == 0 && pet != null && !full;
-        button.setEnabled(ready);
         if (full) {
             button.setText("MAX HAPPY");
         } else {
             button.setText(ready ? label : "WAIT " + wait + "s");
         }
+        styleActionButton(button, ready);
+    }
+
+    private void styleActionButton(JButton button, boolean ready) {
+        button.setEnabled(ready);
         button.setBackground(ready ? PixelAssets.LIME : new Color(0x3B4160));
         button.setForeground(ready ? PixelAssets.NAVY : PixelAssets.MIST);
     }

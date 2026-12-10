@@ -18,6 +18,7 @@ import tasks.Task;
 import tasks.TaskStatus;
 
 public class TasksPanel extends JPanel {
+    private static final String DUE_SOON = "due soon";
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("h:mm a");
@@ -25,6 +26,7 @@ public class TasksPanel extends JPanel {
     private final GameManager gm;
     private final Runnable onChange;
     private String filter = "active";
+    private List<Task> shownDueSoon = List.of();
 
     private final JPanel listPanel = new JPanel();
     private final JTextField nameField = field("What do you need to do?");
@@ -53,6 +55,7 @@ public class TasksPanel extends JPanel {
         add(tab("ACTIVE", 192, true));
         add(tab("COMPLETED", 352, false));
         add(tab("FAILED", 512, false));
+        add(tab("DUE SOON", 672, false));
 
         listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
         listPanel.setBackground(PixelAssets.SLATE);
@@ -306,8 +309,8 @@ public class TasksPanel extends JPanel {
         b.setBackground(active ? PixelAssets.LIME : PixelAssets.NAVY);
         b.setForeground(active ? PixelAssets.NAVY : PixelAssets.CLOUD);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> { filter = name.toLowerCase(); refreshTabs(); refresh(); });
-        b.putClientProperty("tabName", name.toLowerCase());
+        b.addActionListener(e -> selectFilter(name.toLowerCase(java.util.Locale.ROOT)));
+        b.putClientProperty("tabName", name.toLowerCase(java.util.Locale.ROOT));
         return b;
     }
 
@@ -325,13 +328,44 @@ public class TasksPanel extends JPanel {
         styleDiffs();
         refreshGoalCombo();
         if (isDisplayable() && !gm.processExpirations(LocalDateTime.now()).isEmpty() && onChange != null) onChange.run();
+        if (DUE_SOON.equals(filter)) {
+            shownDueSoon = gm.getTaskManager().listDueSoon(LocalDateTime.now());
+            renderTasks(shownDueSoon);
+        } else {
+            renderTasks(gm.getTaskManager().filterByStatus(filter));
+        }
+    }
+
+    public void showDueSoon() {
+        selectFilter(DUE_SOON);
+    }
+
+    public void refreshDueSoon(LocalDateTime now) {
+        if (!isShowing() || !DUE_SOON.equals(filter)) return;
+        List<Task> dueSoon = gm.getTaskManager().listDueSoon(now);
+        if (dueSoon.equals(shownDueSoon)) return;
+        shownDueSoon = dueSoon;
+        renderTasks(shownDueSoon);
+    }
+
+    private void selectFilter(String selected) {
+        filter = selected;
+        refreshTabs();
+        refresh();
+    }
+
+    private void renderTasks(List<Task> tasks) {
         listPanel.removeAll();
-        List<Task> tasks = gm.getTaskManager().filterByStatus(filter);
         if (tasks.isEmpty()) {
             JPanel emptyWrap = new JPanel(new BorderLayout());
             emptyWrap.setOpaque(false);
             emptyWrap.setMaximumSize(new Dimension(780, 100));
-            JLabel empty = new JLabel("No " + filter + " tasks. " + ("active".equals(filter) ? "Create one on the right!" : ""));
+            String message = switch (filter) {
+                case DUE_SOON -> "No tasks due within the next hour.";
+                case "active" -> "No active tasks. Create one on the right!";
+                default -> "No " + filter + " tasks.";
+            };
+            JLabel empty = new JLabel(message);
             empty.setFont(PixelAssets.FONT_10);
             empty.setForeground(PixelAssets.MIST);
             empty.setBorder(BorderFactory.createEmptyBorder(24, 12, 12, 12));
