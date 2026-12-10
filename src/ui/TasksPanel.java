@@ -385,7 +385,7 @@ public class TasksPanel extends JPanel {
         goalCombo.removeAllItems();
         goalCombo.addItem("No goal");
         for (Goal g : gm.listGoals()) {
-            goalCombo.addItem(g.getName());
+            if (gm.canGoalAcceptTasks(g.getGoalId())) goalCombo.addItem(g.getName());
         }
         if (selected != null) {
             for (int i = 0; i < goalCombo.getItemCount(); i++) {
@@ -448,7 +448,10 @@ public class TasksPanel extends JPanel {
         }
         JLabel coin = new JLabel("+" + t.coinReward());
         coin.setFont(PixelAssets.FONT_12);
-        coin.setForeground(PixelAssets.YELLOW);
+        boolean rewardLocked = t.getStatus() == TaskStatus.ACTIVE && t.getCreatedAt() != null
+                && LocalDateTime.now().isBefore(t.getCreatedAt().plus(Task.MIN_REWARD_AGE));
+        coin.setForeground(rewardLocked ? PixelAssets.MIST : PixelAssets.YELLOW);
+        if (rewardLocked) coin.setToolTipText("Rewards unlock 10 minutes after the task is created.");
         coin.setBounds(572, 27, 52, 18);
         row.add(coin);
 
@@ -508,10 +511,9 @@ public class TasksPanel extends JPanel {
                     if (g.getName().equalsIgnoreCase(goalName)) { goalId = g.getGoalId(); break; }
                 }
             }
-            Task t = gm.getTaskManager().createTask(diff, name, "", deadline, goalId);
+            Task t = gm.getTaskManager().createTask(diff, name, "", deadline);
             if (goalId != null) {
-                Goal g = gm.getGoal(goalId);
-                if (g != null) g.addTask(t.getTaskId());
+                gm.attachTaskToGoal(t.getTaskId(), goalId);
             }
             nameField.setText("");
             setDeadline(defaultDeadline());

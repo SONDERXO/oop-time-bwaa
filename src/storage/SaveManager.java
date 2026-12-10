@@ -13,11 +13,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class SaveManager {
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     private final Path path;
 
     public SaveManager(Path path) { this.path = path.toAbsolutePath(); }
@@ -30,9 +31,12 @@ public final class SaveManager {
         equipped.put("DECOR", inventory.getEquippedDecor());
         equipped.put("BACKGROUND", inventory.getEquippedBackground());
         Instant lastNap = game.getLastNapAt();
+        LocalDate coinDay = game.getCoinDay();
         Map<String, Object> save = fields(
             "version", VERSION,
             "coins", ((Player) game.getPlayer()).getCoins(),
+            "coinsEarnedToday", game.getCoinsEarnedToday(),
+            "coinDay", coinDay == null ? null : coinDay.toString(),
             "happiness", game.getPet().getHappiness(),
             "lastNapAt", lastNap == null ? null : lastNap.toString(),
             "petName", game.getPet() instanceof Pet pet ? pet.getName() : null,
@@ -66,7 +70,9 @@ public final class SaveManager {
         return fields("id", task.getTaskId(), "difficulty", task.getDifficulty(), "name", task.getName(),
                 "description", task.getDescription(), "deadline", task.getDeadline() == null ? null : task.getDeadline().toString(),
                 "goalId", task.getGoalId(), "status", task.getStatus().name(),
-                "rewardClaimed", task.isRewardClaimed(), "penaltyApplied", task.isPenaltyApplied());
+                "rewardClaimed", task.isRewardClaimed(), "penaltyApplied", task.isPenaltyApplied(),
+                "createdAt", task.getCreatedAt() == null ? null : task.getCreatedAt().toString(),
+                "completedAt", task.getCompletedAt() == null ? null : task.getCompletedAt().toString());
     }
 
     private static Map<String, Object> goal(Goal goal) {

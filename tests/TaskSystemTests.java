@@ -76,9 +76,10 @@ public class TaskSystemTests {
         tasks.Task te = tm3.createTask("easy", "e", "", future);
         tasks.Task tmTask = tm3.createTask("medium", "m", "", future);
         tasks.Task th = tm3.createTask("hard", "h", "", future);
-        core.ActionResult r1 = gm.completeTask(te.getTaskId());
-        core.ActionResult r2 = gm.completeTask(tmTask.getTaskId());
-        core.ActionResult r3 = gm.completeTask(th.getTaskId());
+        java.time.LocalDateTime matureAt = java.time.LocalDateTime.now().plusMinutes(11);
+        core.ActionResult r1 = gm.completeTask(te.getTaskId(), matureAt);
+        core.ActionResult r2 = gm.completeTask(tmTask.getTaskId(), matureAt);
+        core.ActionResult r3 = gm.completeTask(th.getTaskId(), matureAt);
         ok(r1.success && r2.success && r3.success, "complete easy/medium/hard");
         eq(85, player.getCoins(), "coins sum 10+25+50");
         eq(100, pet.getHappiness(), "happiness capped at 100");
@@ -125,10 +126,11 @@ public class TaskSystemTests {
         String[] diffs = {"easy","medium","medium","hard","medium"};
         String[] names = {"Review classes and objects","Study inheritance","Practice polymorphism","Create a practice program","Complete a mock examination"};
         int totalDelta = 0;
+        java.time.LocalDateTime goalMatureAt = java.time.LocalDateTime.now().plusMinutes(11);
         for (int i=0;i<diffs.length;i++) {
             tasks.Task gt = gm6.getTaskManager().createTask(diffs[i], names[i], "", future, goal.getGoalId());
             goal.addTask(gt.getTaskId());
-            core.ActionResult gr = gm6.completeTask(gt.getTaskId());
+            core.ActionResult gr = gm6.completeTask(gt.getTaskId(), goalMatureAt);
             ok(gr.success, "goal task complete " + i);
             totalDelta += gr.coinsDelta;
         }
@@ -138,10 +140,107 @@ public class TaskSystemTests {
         ok(goal.isBonusClaimed(), "goal bonus claimed");
         ok(!goal.claimBonus(), "bonus only once");
 
+        verifyAntiFarmRules();
+
         System.out.println("---");
         System.out.println("Passed: " + passed);
         System.out.println("Failed: " + failed);
         if (failed > 0) System.exit(1);
+    }
+
+    private static void verifyAntiFarmRules() {
+        java.time.LocalDateTime day = java.time.LocalDateTime.of(2026, 12, 10, 9, 0);
+        java.time.LocalDateTime matureAt = day.plusMinutes(11);
+
+        // Instant completion: the task completes, but no coins are paid.
+        tasks.TaskManager tmFast = new tasks.TaskManager();
+        core.PlaceholderPlayer pFast = new core.PlaceholderPlayer();
+        core.GameManager gmFast = new core.GameManager(tmFast, pFast, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        tasks.Task fast = tmFast.createTask("hard", "Instant", "", day.plusDays(1));
+        core.ActionResult fastRes = gmFast.completeTask(fast.getTaskId(), fast.getCreatedAt());
+        ok(fastRes.success, "instant completion still marks the task complete");
+        eq(0, fastRes.coinsDelta, "instant completion awards no coins");
+        eq(0, pFast.getCoins(), "instant completion leaves the player at zero coins");
+        ok(fast.getStatus() == tasks.TaskStatus.COMPLETED, "instant task is completed");
+
+        // A mature task pays exactly once.
+        tasks.TaskManager tmMature = new tasks.TaskManager(() -> day);
+        core.PlaceholderPlayer pMature = new core.PlaceholderPlayer();
+        core.GameManager gmMature = new core.GameManager(tmMature, pMature, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        tasks.Task mature = tmMature.createTask("easy", "Mature", "", day.plusDays(1));
+        eq(10, gmMature.completeTask(mature.getTaskId(), matureAt).coinsDelta, "mature task pays its reward");
+        ok(!gmMature.completeTask(mature.getTaskId(), matureAt).success, "completed task cannot be farmed again");
+        eq(10, pMature.getCoins(), "task reward is paid only once");
+
+        // Daily cap applies across tasks and goals.
+        tasks.TaskManager tmCap = new tasks.TaskManager(() -> day);
+        core.PlaceholderPlayer pCap = new core.PlaceholderPlayer();
+        core.GameManager gmCap = new core.GameManager(tmCap, pCap, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        for (int i = 0; i < 5; i++) tmCap.createTask("hard", "Cap " + i, "", day.plusDays(1));
+        int capTotal = 0;
+        for (tasks.Task capped : tmCap.listTasks()) {
+            capTotal += gmCap.completeTask(capped.getTaskId(), matureAt).coinsDelta;
+        }
+        eq(core.GameManager.DAILY_COIN_CAP, capTotal, "daily coin cap limits total income");
+        eq(core.GameManager.DAILY_COIN_CAP, pCap.getCoins(), "daily coin cap limits player coins");
+        tasks.Task nextDay = tmCap.createTask("easy", "Next day", "", day.plusDays(3));
+        eq(10, gmCap.completeTask(nextDay.getTaskId(), day.plusDays(1).plusHours(1)).coinsDelta,
+                "daily coin cap resets on a new day");
+
+        // A goal needs at least two mature tasks before it pays a bonus.
+        tasks.TaskManager tmSolo = new tasks.TaskManager(() -> day);
+        core.PlaceholderPlayer pSolo = new core.PlaceholderPlayer();
+        core.GameManager gmSolo = new core.GameManager(tmSolo, pSolo, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        goals.Goal solo = new goals.Goal("Solo goal", "");
+        gmSolo.addGoal(solo);
+        tasks.Task only = tmSolo.createTask("easy", "Only task", "", day.plusDays(1));
+        gmSolo.attachTaskToGoal(only.getTaskId(), solo.getGoalId());
+        eq(10, gmSolo.completeTask(only.getTaskId(), matureAt).coinsDelta, "one-task goal pays only the task reward");
+        ok(!solo.isBonusClaimed(), "one-task goal does not award the bonus");
+
+        // A task cannot join a second goal.
+        tasks.TaskManager tmAttach = new tasks.TaskManager(() -> day);
+        core.PlaceholderPlayer pAttach = new core.PlaceholderPlayer();
+        core.GameManager gmAttach = new core.GameManager(tmAttach, pAttach, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        goals.Goal first = new goals.Goal("First", "");
+        goals.Goal second = new goals.Goal("Second", "");
+        gmAttach.addGoal(first);
+        gmAttach.addGoal(second);
+        tasks.Task shared = tmAttach.createTask("easy", "Shared", "", day.plusDays(1));
+        gmAttach.attachTaskToGoal(shared.getTaskId(), first.getGoalId());
+        boolean crossRejected = false;
+        try { gmAttach.attachTaskToGoal(shared.getTaskId(), second.getGoalId()); }
+        catch (IllegalStateException ex) { crossRejected = true; }
+        ok(crossRejected, "a task cannot join a second goal");
+        tasks.Task expired = tmAttach.createTask("easy", "Expired", "", day.minusMinutes(1));
+        boolean expiredRejected = false;
+        try { gmAttach.attachTaskToGoal(expired.getTaskId(), second.getGoalId()); }
+        catch (IllegalStateException ex) { expiredRejected = true; }
+        ok(expiredRejected, "an expired task cannot join a goal");
+
+        // Goal completion uses the goal's recorded task IDs, not each task's current goal pointer.
+        tasks.TaskManager tmIds = new tasks.TaskManager(() -> day);
+        core.PlaceholderPlayer pIds = new core.PlaceholderPlayer();
+        core.GameManager gmIds = new core.GameManager(tmIds, pIds, new core.PlaceholderPet(),
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        goals.Goal goalA = new goals.Goal("Goal A", "");
+        goals.Goal goalB = new goals.Goal("Goal B", "");
+        gmIds.addGoal(goalA);
+        gmIds.addGoal(goalB);
+        tasks.Task a1 = tmIds.createTask("easy", "A1", "", day.plusDays(1));
+        tasks.Task a2 = tmIds.createTask("easy", "A2", "", day.plusDays(1));
+        gmIds.attachTaskToGoal(a1.getTaskId(), goalA.getGoalId());
+        gmIds.attachTaskToGoal(a2.getTaskId(), goalA.getGoalId());
+        a2.setGoalId(goalB.getGoalId());
+        goalB.addTask(a2.getTaskId());
+        core.ActionResult a1Res = gmIds.completeTask(a1.getTaskId(), matureAt);
+        ok(!goalA.isBonusClaimed(), "goal stays incomplete when a recorded task was moved away");
+        eq(10, a1Res.coinsDelta, "moving a task away does not trigger a premature goal bonus");
     }
 
     private static void verifyTypedDeadline() {

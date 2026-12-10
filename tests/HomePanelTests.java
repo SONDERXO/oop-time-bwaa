@@ -93,18 +93,19 @@ public class HomePanelTests {
         });
         boolean rendered = true;
         try {
-            for (int happiness : new int[] {100, 60, 30, 5}) {
-                hamster.setHappiness(happiness);
-                panel.refresh();
-                panel.validate();
+            SwingUtilities.invokeAndWait(() -> {
+                for (int happiness : new int[] {100, 60, 30, 5}) {
+                    hamster.setHappiness(happiness);
+                    panel.refresh();
+                    panel.validate();
+                    BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+                    panel.paint(img.getGraphics());
+                }
+                panel.showConsequence(catalog.getConsequences(ConsequenceLevel.HARD).get(0), 18);
                 BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
                 panel.paint(img.getGraphics());
-            }
-            SwingUtilities.invokeAndWait(() -> panel.showConsequence(
-                    catalog.getConsequences(ConsequenceLevel.HARD).get(0), 18));
-            BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
-            panel.paint(img.getGraphics());
-        } catch (RuntimeException ex) {
+            });
+        } catch (Exception ex) {
             ex.printStackTrace();
             rendered = false;
         }
@@ -113,19 +114,21 @@ public class HomePanelTests {
         // idle animation: step through ten simulated seconds in every mood, with a reward and a consequence mid-way
         boolean animated = true;
         try {
-            long t = 1000000L;
-            for (int happiness : new int[] {100, 60, 30, 5}) {
-                hamster.setHappiness(happiness);
-                panel.refresh();
-                for (int i = 0; i < 170; i++) {
-                    t += 60;
-                    if (i == 40) panel.showReward();
-                    panel.advanceAnimation(t);
-                    BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
-                    panel.paint(img.getGraphics());
+            SwingUtilities.invokeAndWait(() -> {
+                long t = 1000000L;
+                for (int happiness : new int[] {100, 60, 30, 5}) {
+                    hamster.setHappiness(happiness);
+                    panel.refresh();
+                    for (int i = 0; i < 170; i++) {
+                        t += 60;
+                        if (i == 40) panel.showReward();
+                        panel.advanceAnimation(t);
+                        BufferedImage img = new BufferedImage(1280, 552, BufferedImage.TYPE_INT_ARGB);
+                        panel.paint(img.getGraphics());
+                    }
                 }
-            }
-        } catch (RuntimeException ex) {
+            });
+        } catch (Exception ex) {
             ex.printStackTrace();
             animated = false;
         }

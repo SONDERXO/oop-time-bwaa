@@ -39,7 +39,7 @@ public class Main {
                 final Shop shop = new Shop();
                 final ui.HomeVisuals visuals = new ui.HomeVisuals();
                 final LoadManager.Result loaded = loader.loadGame(() -> new GameManager(
-                        new tasks.TaskManager(), new Player(), new Hamster("Bwaa", 100),
+                        new tasks.TaskManager(), new Player(), new Hamster("Bwaa"),
                         new Scientist(), new Inventory(), visuals));
                 final GameManager gm = loaded.game();
                 final SettingsManager settings = loaded.settings();
@@ -188,13 +188,14 @@ public class Main {
             goals.Goal goal = new goals.Goal("Prepare for OOP Final Exam", "");
             gm.addGoal(goal);
             java.time.LocalDateTime now = java.time.LocalDateTime.now();
-            Task t1 = gm.getTaskManager().createTask("easy", "Review classes and objects", "", now.plusHours(2), goal.getGoalId());
-            Task t2 = gm.getTaskManager().createTask("medium", "Study inheritance", "", now.plusDays(1).withHour(9).withMinute(0), goal.getGoalId());
-            Task t3 = gm.getTaskManager().createTask("medium", "Practice polymorphism", "", now.plusDays(2).withHour(18).withMinute(0), goal.getGoalId());
-            Task t4 = gm.getTaskManager().createTask("hard", "Create a practice program", "", now.plusDays(3).withHour(23).withMinute(59), goal.getGoalId());
-            goal.addTask(t1.getTaskId()); goal.addTask(t2.getTaskId()); goal.addTask(t3.getTaskId()); goal.addTask(t4.getTaskId());
-            // mark first as completed? leave active for demo
-            if (gm.getPlayer() instanceof Player) ((Player) gm.getPlayer()).setCoins(185);
+            Task t1 = gm.getTaskManager().createTask("easy", "Review classes and objects", "", now.plusHours(2));
+            Task t2 = gm.getTaskManager().createTask("medium", "Study inheritance", "", now.plusDays(1).withHour(9).withMinute(0));
+            Task t3 = gm.getTaskManager().createTask("medium", "Practice polymorphism", "", now.plusDays(2).withHour(18).withMinute(0));
+            Task t4 = gm.getTaskManager().createTask("hard", "Create a practice program", "", now.plusDays(3).withHour(23).withMinute(59));
+            gm.attachTaskToGoal(t1.getTaskId(), goal.getGoalId());
+            gm.attachTaskToGoal(t2.getTaskId(), goal.getGoalId());
+            gm.attachTaskToGoal(t3.getTaskId(), goal.getGoalId());
+            gm.attachTaskToGoal(t4.getTaskId(), goal.getGoalId());
         } catch (Exception ignored) {}
     }
 }

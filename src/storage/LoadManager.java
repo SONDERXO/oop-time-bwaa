@@ -6,6 +6,7 @@ import inventory.CosmeticItem;
 import inventory.Inventory;
 import inventory.ProtectiveItem;
 import shop.Shop;
+import tasks.Task;
 import tasks.TaskManager.SavedTask;
 import tasks.TaskStatus;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -45,7 +47,7 @@ public final class LoadManager {
                 save = LegacySave.read(legacyPath);
             }
             int version = integer(save, "version");
-            if (version != 1 && version != SaveManager.VERSION) throw new IllegalArgumentException("Unsupported save version.");
+            if (version < 1 || version > SaveManager.VERSION) throw new IllegalArgumentException("Unsupported save version.");
             GameManager game = newGame.get();
             SettingsManager settings = new SettingsManager();
             restore(save, version, game, settings);
@@ -61,10 +63,23 @@ public final class LoadManager {
         for (Object value : list(save, "tasks")) {
             Map<?, ?> task = require(value, Map.class);
             String deadline = nullableString(task, "deadline");
+            LocalDateTime createdAt;
+            LocalDateTime completedAt;
+            if (version < 3) {
+                // Older saves predate reward maturity; treat existing tasks as already mature.
+                createdAt = LocalDateTime.now().minus(Task.MIN_REWARD_AGE);
+                completedAt = null;
+            } else {
+                String created = nullableString(task, "createdAt");
+                String completed = nullableString(task, "completedAt");
+                createdAt = created == null ? LocalDateTime.now() : LocalDateTime.parse(created);
+                completedAt = completed == null ? null : LocalDateTime.parse(completed);
+            }
             game.getTaskManager().restoreTask(new SavedTask(
                     string(task, "id"), string(task, "difficulty"), string(task, "name"), string(task, "description"),
                     deadline == null ? null : LocalDateTime.parse(deadline), nullableString(task, "goalId"),
-                    TaskStatus.valueOf(string(task, "status")), bool(task, "rewardClaimed"), bool(task, "penaltyApplied")));
+                    TaskStatus.valueOf(string(task, "status")), bool(task, "rewardClaimed"), bool(task, "penaltyApplied"),
+                    createdAt, completedAt));
         }
         for (Object value : list(save, "goals")) {
             Map<?, ?> goal = require(value, Map.class);
@@ -79,6 +94,11 @@ public final class LoadManager {
         if (coins < 0 || happiness < 0 || happiness > 100) throw new IllegalArgumentException("Invalid player values.");
         if (game.getPlayer() instanceof Player player) player.setCoins(coins);
         else if (coins > 0) game.getPlayer().addCoins(coins);
+        if (version >= 3) {
+            String coinDay = nullableString(save, "coinDay");
+            game.restoreDailyCoins(optionalInteger(save, "coinsEarnedToday", 0),
+                    coinDay == null ? null : LocalDate.parse(coinDay));
+        }
 
         Inventory inventory = (Inventory) game.getInventory();
         for (Object value : list(save, "inventory")) {
@@ -93,7 +113,7 @@ public final class LoadManager {
             if (entry.getValue() == null) continue;
             String id = itemId(require(entry.getValue(), String.class));
             CosmeticItem item = require(Shop.findItem(id), CosmeticItem.class);
-            if (!inventory.owns(id) || (version == SaveManager.VERSION && !item.getSlot().name().equals(entry.getKey()))) {
+            if (!inventory.owns(id) || (version >= 2 && !item.getSlot().name().equals(entry.getKey()))) {
                 throw new IllegalArgumentException("Invalid equipped item.");
             }
             inventory.equip(item);
@@ -111,7 +131,7 @@ public final class LoadManager {
         Map<?, ?> audio = require(save.get("settings"), Map.class);
         settings.setMusicEnabled(bool(audio, "music"));
         settings.setSoundEffectsEnabled(bool(audio, "soundEffects"));
-        if (version == SaveManager.VERSION) {
+        if (version >= 2) {
             settings.setAutoSaveEnabled(bool(audio, "autoSave"));
             settings.setMusicVolume(integer(audio, "musicVolume"));
             settings.setEffectsVolume(integer(audio, "effectsVolume"));
@@ -142,11 +162,16 @@ public final class LoadManager {
 
     private static String string(Map<?, ?> data, String key) { return require(data.get(key), String.class); }
     private static int integer(Map<?, ?> data, String key) { return require(data.get(key), Integer.class); }
+    private static int optionalInteger(Map<?, ?> data, String key, int fallback) {
+        Object value = data.get(key);
+        return value instanceof Integer number ? number : fallback;
+    }
     private static boolean bool(Map<?, ?> data, String key) { return require(data.get(key), Boolean.class); }
     private static List<?> list(Map<?, ?> data, String key) { return require(data.get(key), List.class); }
 
     private static String nullableString(Map<?, ?> data, String key) {
-        if (data.containsKey(key) && data.get(key) == null) return null;
-        return string(data, key);
+        Object value = data.get(key);
+        if (value == null) return null;
+        return require(value, String.class);
     }
 }

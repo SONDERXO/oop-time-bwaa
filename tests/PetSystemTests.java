@@ -14,8 +14,10 @@ public class PetSystemTests {
     private static void eq(int expected, int actual, String name) { ok(expected == actual, name + " (expected=" + expected + " actual=" + actual + ")"); }
 
     public static void main(String[] args) {
-        Hamster h = new Hamster("Bwaa");
-        eq(100, h.getHappiness(), "starts at full happiness");
+        eq(0, new Hamster("Bwaa").getHappiness(), "default happiness starts at 0");
+        ok(new Hamster("Bwaa").getMood() == MoodState.SULKING, "default mood is sulking");
+        Hamster h = new Hamster("Bwaa", 100);
+        eq(100, h.getHappiness(), "custom starting happiness is kept");
         ok("Hamster".equals(h.getSpecies()), "species");
         ok("Bwaa".equals(h.getName()), "name");
 

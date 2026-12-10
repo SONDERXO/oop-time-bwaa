@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.function.Supplier;
 import javax.sound.sampled.AudioSystem;
 import pet.Hamster;
 import shop.Shop;
@@ -25,6 +26,7 @@ public class Member3IntegrationTests {
         Path dir = Files.createTempDirectory("member3-integration-");
         try {
             run(dir);
+            verifyFreshSeed();
             verifyNap(dir.resolve("game.json"));
         } finally {
             Files.deleteIfExists(dir.resolve("game.json"));
@@ -50,7 +52,8 @@ public class Member3IntegrationTests {
         Path legacy = dir.resolve("savegame.properties");
         LoadManager loader = new LoadManager(save, legacy);
         RecordingVisuals visuals = new RecordingVisuals();
-        GameManager game = newGame(visuals);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 9, 12, 0);
+        GameManager game = newGame(visuals, now);
         Player player = (Player) game.getPlayer();
         Inventory inventory = (Inventory) game.getInventory();
         Shop shop = new Shop();
@@ -79,12 +82,16 @@ public class Member3IntegrationTests {
         check(inventory.getEquippedHat() == null && inventory.owns("star-crown"), "removal keeps ownership");
         game.useItem("top_hat");
 
-        LocalDateTime now = LocalDateTime.of(2026, 12, 9, 12, 0);
         Goal goal = new Goal("Course", "OOP");
         game.addGoal(goal);
-        Task done = game.getTaskManager().createTask("easy", "Read notes", "Chapter 1", now.plusHours(1), goal.getGoalId());
-        goal.addTask(done.getTaskId());
-        check(game.completeTask(done.getTaskId(), now).coinsDelta == 60, "task and goal rewards");
+        Task done = game.getTaskManager().createTask("easy", "Read notes", "Chapter 1", now.plusHours(1));
+        Task done2 = game.getTaskManager().createTask("easy", "Read notes 2", "Chapter 2", now.plusHours(2));
+        game.attachTaskToGoal(done.getTaskId(), goal.getGoalId());
+        game.attachTaskToGoal(done2.getTaskId(), goal.getGoalId());
+        LocalDateTime matureAt = now.plus(Task.MIN_REWARD_AGE);
+        check(game.completeTask(done.getTaskId(), matureAt).coinsDelta == 10, "task reward");
+        check(game.completeTask(done2.getTaskId(), matureAt).coinsDelta == 60,
+                "second task reward includes the goal bonus");
         Task failed = game.getTaskManager().createTask("medium", "Quiz", "", now.minusMinutes(1));
         LocalDateTime activeDeadline = LocalDateTime.now().plusDays(1);
         Task active = game.getTaskManager().createTask("easy", "Practice", "", activeDeadline);
@@ -114,6 +121,11 @@ public class Member3IntegrationTests {
                 && !reopened.completeTask(done.getTaskId(), now).success, "goal and task state restored");
         check(reopened.getTaskManager().getTask(active.getTaskId()).getDeadline().equals(rescheduledDeadline),
                 "rescheduled active task deadline restored");
+        check(reopened.getTaskManager().getTask(done.getTaskId()).getCreatedAt().equals(now)
+                && reopened.getTaskManager().getTask(done.getTaskId()).getCompletedAt().equals(matureAt),
+                "task creation and completion times restored");
+        check(reopened.getCoinsEarnedToday() == 70 && matureAt.toLocalDate().equals(reopened.getCoinDay()),
+                "daily coin progress restored");
         check(restored.owns("star-crown") && restored.isEquipped("top_hat")
                 && "helmet".equals(restored.getActiveProtectionId()), "inventory, equipment and protection restored");
         check(!loaded.settings().isMusicEnabled() && !loaded.settings().isSoundEffectsEnabled()
@@ -148,6 +160,21 @@ public class Member3IntegrationTests {
         check(loaded.status() == LoadManager.Status.LOADED && restored.getCount("favorite_food") == 2
                 && "helmet".equals(restored.getActiveProtectionId()) && restored.getCount("helmet") == 1
                 && restored.isEquipped("greenhouse-lab"), "version 1 equipment and protection migrated");
+        Files.writeString(save, """
+                {"version":2,"coins":5,"happiness":50,"tasks":[
+                  {"id":"old-task","difficulty":"easy","name":"Old task","description":"",
+                   "deadline":"%s","goalId":null,"status":"ACTIVE",
+                   "rewardClaimed":false,"penaltyApplied":false}],
+                 "goals":[],"inventory":[],"equipped":{},"activeProtection":null,
+                 "settings":{"music":true,"soundEffects":true,"autoSave":true,"musicVolume":50,"effectsVolume":50}}
+                """.formatted(LocalDateTime.now().plusDays(2)));
+        loaded = loader.loadGame(() -> newGame(visuals));
+        GameManager migrated = loaded.game();
+        Task oldTask = migrated.getTaskManager().getTask("old-task");
+        check(loaded.status() == LoadManager.Status.LOADED && oldTask != null && oldTask.getCreatedAt() != null,
+                "version 2 save migrates task timestamps");
+        check(migrated.completeTask("old-task", LocalDateTime.now()).coinsDelta == 10,
+                "migrated task remains reward eligible");
         Files.delete(save);
         Files.writeString(legacy, """
                 coins=29
@@ -165,8 +192,27 @@ public class Member3IntegrationTests {
     }
 
     private static GameManager newGame(VisualSystemApi visuals) {
-        return new GameManager(new TaskManager(), new Player(), new Hamster("Bwaa", 20),
+        return newGame(visuals, LocalDateTime::now);
+    }
+
+    private static GameManager newGame(VisualSystemApi visuals, LocalDateTime createdAt) {
+        return newGame(visuals, () -> createdAt);
+    }
+
+    private static GameManager newGame(VisualSystemApi visuals, Supplier<LocalDateTime> clock) {
+        return new GameManager(new TaskManager(clock), new Player(), new Hamster("Bwaa", 20),
                 new Scientist(), new Inventory(), visuals);
+    }
+
+    private static void verifyFreshSeed() throws Exception {
+        GameManager fresh = newGame(new RecordingVisuals());
+        java.lang.reflect.Method seed = Main.class.getDeclaredMethod("seedDemoData", GameManager.class);
+        seed.setAccessible(true);
+        seed.invoke(null, fresh);
+        check(((Player) fresh.getPlayer()).getCoins() == 0, "fresh save starts with no seeded coins");
+        check(fresh.listGoals().size() == 1 && fresh.getTaskManager().listTasks().size() == 4,
+                "fresh save still seeds the demo goal and tasks");
+        check(fresh.listGoals().get(0).getTaskIds().size() == 4, "demo tasks are attached to the demo goal");
     }
 
     private static void verifyNap(Path save) throws Exception {

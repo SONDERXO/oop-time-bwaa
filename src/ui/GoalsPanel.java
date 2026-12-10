@@ -62,7 +62,7 @@ public class GoalsPanel extends JPanel {
         cscroll.getViewport().setBackground(PixelAssets.NAVY);
         form.add(cscroll);
 
-        JTextArea bonus = new JTextArea("Bonus when all tasks are done: 50 coins + 20 happiness");
+        JTextArea bonus = new JTextArea("Bonus when all tasks are done: 50 coins + 20 happiness (needs 2+ tasks)");
         bonus.setFont(PixelAssets.FONT_9); bonus.setForeground(PixelAssets.YELLOW);
         bonus.setOpaque(false); bonus.setEditable(false); bonus.setFocusable(false);
         bonus.setLineWrap(true); bonus.setWrapStyleWord(true);
@@ -141,7 +141,7 @@ public class GoalsPanel extends JPanel {
         count.setFont(PixelAssets.FONT_10); count.setForeground(PixelAssets.CLOUD);
         count.setBounds(650, 56, 130, 16); card.add(count);
 
-        JLabel note = new JLabel(g.isBonusClaimed() ? "Goal complete! +50 coins and +20 happiness earned" : "Bonus: 50 coins + 20 happiness when all tasks are done");
+        JLabel note = new JLabel(g.isBonusClaimed() ? "Goal complete! +50 coins and +20 happiness earned" : "Bonus: 50 coins + 20 happiness when all tasks (2+) are done");
         note.setFont(PixelAssets.FONT_9);
         note.setForeground(g.isBonusClaimed() ? PixelAssets.LIME : PixelAssets.YELLOW);
         note.setBounds(16, 96, 744, 20); card.add(note);
@@ -155,7 +155,6 @@ public class GoalsPanel extends JPanel {
         del.setBounds(732, 12, 28, 28);
         del.addActionListener(e -> { AudioManager.playClick();
             if (JOptionPane.showConfirmDialog(this, "Delete goal '" + g.getName() + "'? (Tasks remain)", "Delete goal", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                for (Task t : gm.getTaskManager().listTasks()) { if (g.getGoalId().equals(t.getGoalId())) t.setGoalId(null); }
                 gm.removeGoal(g.getGoalId());
                 if (onChange != null) onChange.run();
                 refresh();
@@ -171,7 +170,7 @@ public class GoalsPanel extends JPanel {
         taskChecks.clear();
         List<Task> tasks = gm.getTaskManager().listTasks();
         for (Task t : tasks) {
-            if (t.getStatus() != TaskStatus.ACTIVE) continue;
+            if (t.getStatus() != TaskStatus.ACTIVE || t.getGoalId() != null) continue;
             JCheckBox cb = new JCheckBox(t.getName());
             cb.setFont(PixelAssets.FONT_9);
             cb.setForeground(PixelAssets.CLOUD);
@@ -193,14 +192,13 @@ public class GoalsPanel extends JPanel {
     private void createGoal() {
         try {
             Goal g = new Goal(nameField.getText(), "");
+            gm.addGoal(g);
             for (JCheckBox cb : taskChecks) {
                 if (cb.isSelected()) {
                     String tid = (String) cb.getClientProperty("taskId");
-                    Task t = gm.getTaskManager().getTask(tid);
-                    if (t != null && t.getStatus() == TaskStatus.ACTIVE) { g.addTask(tid); t.setGoalId(g.getGoalId()); }
+                    gm.attachTaskToGoal(tid, g.getGoalId());
                 }
             }
-            gm.addGoal(g);
             nameField.setText("");
             if (onChange != null) onChange.run();
             refresh();

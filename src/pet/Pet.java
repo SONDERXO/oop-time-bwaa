@@ -14,7 +14,7 @@ import core.PetApi;
 public abstract class Pet implements PetApi {
     public static final int MIN_HAPPINESS = 0;
     public static final int MAX_HAPPINESS = 100;
-    public static final int DEFAULT_HAPPINESS = 100;
+    public static final int DEFAULT_HAPPINESS = 0;
 
     private String name;
     private int happiness;

@@ -8,6 +8,8 @@ import tasks.Task;
 import tasks.TaskStatus;
 
 public class Goal {
+    public static final int MIN_TASKS_FOR_BONUS = 2;
+
     private final String goalId;
     private String name;
     private String description;
@@ -59,6 +61,25 @@ public class Goal {
     public boolean isComplete(List<Task> tasks) {
         int[] p = progress(tasks);
         return p[1] > 0 && p[0] == p[1];
+    }
+
+    /** A goal bonus requires enough tasks, all completed, each after the minimum reward age. */
+    public boolean isBonusEligible(List<Task> tasks) {
+        if (taskIds.size() < MIN_TASKS_FOR_BONUS) return false;
+        int found = 0;
+        for (String taskId : taskIds) {
+            Task match = null;
+            for (Task task : tasks) {
+                if (taskId.equals(task.getTaskId())) {
+                    match = task;
+                    break;
+                }
+            }
+            if (match == null) continue;
+            found++;
+            if (match.getStatus() != TaskStatus.COMPLETED || !match.isRewardEligible()) return false;
+        }
+        return found >= MIN_TASKS_FOR_BONUS;
     }
 
     public boolean claimBonus() {

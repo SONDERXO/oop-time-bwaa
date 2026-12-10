@@ -6,13 +6,25 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 public class TaskManager {
     public record SavedTask(String id, String difficulty, String name, String description,
                             LocalDateTime deadline, String goalId, TaskStatus status,
-                            boolean rewardClaimed, boolean penaltyApplied) {}
+                            boolean rewardClaimed, boolean penaltyApplied,
+                            LocalDateTime createdAt, LocalDateTime completedAt) {}
 
     private final Map<String, Task> tasks = new LinkedHashMap<String, Task>();
+    private final Supplier<LocalDateTime> clock;
+
+    public TaskManager() { this(LocalDateTime::now); }
+
+    public TaskManager(Supplier<LocalDateTime> clock) {
+        this.clock = Objects.requireNonNull(clock);
+    }
+
+    public LocalDateTime now() { return clock.get(); }
 
     private String validateName(String name) {
         if (name == null || name.trim().isEmpty()) {
@@ -32,16 +44,17 @@ public class TaskManager {
         String n = validateName(name);
         LocalDateTime dl = validateDeadline(deadline);
         String diff = difficulty == null ? "" : difficulty.trim().toLowerCase();
+        LocalDateTime createdAt = clock.get();
         Task task;
         switch (diff) {
             case "easy":
-                task = new EasyTask(n, description, dl, goalId);
+                task = new EasyTask(n, description, dl, goalId, createdAt);
                 break;
             case "medium":
-                task = new MediumTask(n, description, dl, goalId);
+                task = new MediumTask(n, description, dl, goalId, createdAt);
                 break;
             case "hard":
-                task = new HardTask(n, description, dl, goalId);
+                task = new HardTask(n, description, dl, goalId, createdAt);
                 break;
             default:
                 throw new IllegalArgumentException("Difficulty must be easy, medium, or hard.");

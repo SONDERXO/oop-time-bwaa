@@ -2,6 +2,7 @@ package core;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,6 +22,7 @@ import tasks.TaskStatus;
 public class GameManager {
     public static final int GOAL_BONUS_COINS = 50;
     public static final int GOAL_BONUS_HAPPINESS = 20;
+    public static final int DAILY_COIN_CAP = 200;
     public static final Duration NAP_COOLDOWN = Duration.ofMinutes(15);
 
     private final TaskManager taskManager;
@@ -31,6 +33,8 @@ public class GameManager {
     private final VisualSystemApi visualSystem;
     private final Map<String, Goal> goals = new LinkedHashMap<String, Goal>();
     private Instant lastNapAt;
+    private int coinsEarnedToday;
+    private LocalDate coinDay;
 
     public GameManager() {
         this(new TaskManager(), new PlaceholderPlayer(), new PlaceholderPet(), new PlaceholderScientist(), new PlaceholderInventory(), new PlaceholderVisualSystem());
@@ -50,6 +54,30 @@ public class GameManager {
     public PetApi getPet() { return pet; }
     public ScientistApi getScientist() { return scientist; }
     public InventoryApi getInventory() { return inventory; }
+
+    public int getCoinsEarnedToday() { return coinsEarnedToday; }
+    public LocalDate getCoinDay() { return coinDay; }
+
+    public void restoreDailyCoins(int earned, LocalDate day) {
+        coinsEarnedToday = Math.max(0, Math.min(DAILY_COIN_CAP, earned));
+        coinDay = day;
+    }
+
+    private int awardCoins(int requested, LocalDateTime now) {
+        if (requested <= 0) return 0;
+        LocalDate today = now.toLocalDate();
+        if (coinDay == null || today.isAfter(coinDay)) {
+            coinDay = today;
+            coinsEarnedToday = 0;
+        }
+        int remaining = Math.max(0, DAILY_COIN_CAP - coinsEarnedToday);
+        int awarded = Math.min(requested, remaining);
+        if (awarded > 0) {
+            player.addCoins(awarded);
+            coinsEarnedToday = Math.min(DAILY_COIN_CAP, coinsEarnedToday + awarded);
+        }
+        return awarded;
+    }
 
     public ActionResult useItem(String itemId) {
         Item item = Shop.findItem(itemId);
@@ -89,7 +117,40 @@ public class GameManager {
     public void addGoal(Goal goal) { goals.put(goal.getGoalId(), goal); }
     public Goal getGoal(String goalId) { return goals.get(goalId); }
     public List<Goal> listGoals() { return new ArrayList<Goal>(goals.values()); }
-    public void removeGoal(String goalId) { goals.remove(goalId); }
+
+    public boolean canGoalAcceptTasks(String goalId) {
+        Goal goal = goals.get(goalId);
+        return goal != null && !goal.isBonusClaimed();
+    }
+
+    /** Links an active task to a goal that has not already claimed its bonus. */
+    public void attachTaskToGoal(String taskId, String goalId) {
+        Task task = taskManager.getTask(taskId);
+        if (task == null) throw new IllegalArgumentException("Task not found.");
+        Goal goal = goals.get(goalId);
+        if (goal == null) throw new IllegalArgumentException("Goal not found.");
+        if (task.getStatus() != TaskStatus.ACTIVE || task.isExpired(taskManager.now())) {
+            throw new IllegalStateException("Only active tasks can join a goal.");
+        }
+        if (task.getGoalId() != null && !task.getGoalId().equals(goalId)) {
+            throw new IllegalStateException("Task already belongs to another goal.");
+        }
+        if (!canGoalAcceptTasks(goalId)) {
+            throw new IllegalStateException("This goal can no longer accept tasks.");
+        }
+        goal.addTask(taskId);
+        task.setGoalId(goalId);
+    }
+
+    public void removeGoal(String goalId) {
+        Goal goal = goals.remove(goalId);
+        if (goal == null) return;
+        for (String taskId : goal.getTaskIds()) {
+            Task task = taskManager.getTask(taskId);
+            if (task != null && goalId.equals(task.getGoalId())) task.setGoalId(null);
+        }
+    }
+
     public void clearGoals() { goals.clear(); }
 
     /** Marks expired tasks as failed and applies their penalties/consequences once. */
@@ -123,11 +184,13 @@ public class GameManager {
 
         int coins = 0;
         int happiness = 0;
-        if (task.claimReward()) {
-            coins = task.coinReward();
+        boolean rewarded = false;
+        // Rewards require the task to have existed for a while, so it cannot be farmed instantly.
+        if (task.isRewardEligible() && task.claimReward()) {
+            coins = awardCoins(task.coinReward(), now);
             happiness = task.happinessReward();
-            player.addCoins(coins);
             pet.restoreHappiness(happiness);
+            rewarded = true;
         }
 
         scientist.onTaskCompleted(task);
@@ -137,14 +200,15 @@ public class GameManager {
         if (task.getGoalId() != null) {
             Goal goal = goals.get(task.getGoalId());
             if (goal != null) {
+                // Build the goal's task list from its recorded IDs, not whatever task points at it.
                 List<Task> goalTasks = new ArrayList<Task>();
-                for (Task t : taskManager.listTasks()) {
-                    if (goal.getGoalId().equals(t.getGoalId())) goalTasks.add(t);
+                for (String memberId : goal.getTaskIds()) {
+                    Task member = taskManager.getTask(memberId);
+                    if (member != null) goalTasks.add(member);
                 }
-                if (goal.isComplete(goalTasks) && goal.claimBonus()) {
-                    player.addCoins(GOAL_BONUS_COINS);
+                if (goal.isComplete(goalTasks) && goal.isBonusEligible(goalTasks) && goal.claimBonus()) {
+                    coins += awardCoins(GOAL_BONUS_COINS, now);
                     pet.restoreHappiness(GOAL_BONUS_HAPPINESS);
-                    coins += GOAL_BONUS_COINS;
                     happiness += GOAL_BONUS_HAPPINESS;
                     scientist.onGoalCompleted(goal);
                     bonusMsg = " Goal bonus awarded.";
@@ -152,7 +216,9 @@ public class GameManager {
             }
         }
 
-        return new ActionResult(true, "Task completed." + bonusMsg, coins, happiness, false);
+        return new ActionResult(true, rewarded
+                ? "Task completed." + bonusMsg
+                : "Task completed. Rewards unlock 10 minutes after a task is created.", coins, happiness, false);
     }
 
     public ActionResult failTask(String taskId) { return failTask(taskId, LocalDateTime.now()); }

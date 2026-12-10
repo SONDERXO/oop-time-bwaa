@@ -1,10 +1,14 @@
 package tasks;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.Objects;
 
 public abstract class Task {
+    /** A task must exist for this long before completing it can earn coins. */
+    public static final Duration MIN_REWARD_AGE = Duration.ofMinutes(10);
+
     private final String taskId;
     private String name;
     private String description;
@@ -14,13 +18,21 @@ public abstract class Task {
     private boolean failed;
     private boolean rewardClaimed;
     private boolean penaltyApplied;
+    private final LocalDateTime createdAt;
+    private LocalDateTime completedAt;
 
     protected Task(String name, String description, LocalDateTime deadline, String goalId) {
-        this(UUID.randomUUID().toString(), name, description, deadline, goalId, TaskStatus.ACTIVE, false, false);
+        this(name, description, deadline, goalId, LocalDateTime.now());
+    }
+
+    protected Task(String name, String description, LocalDateTime deadline, String goalId, LocalDateTime createdAt) {
+        this(UUID.randomUUID().toString(), name, description, deadline, goalId, TaskStatus.ACTIVE, false, false,
+                createdAt, null);
     }
 
     protected Task(String taskId, String name, String description, LocalDateTime deadline, String goalId,
-                   TaskStatus status, boolean rewardClaimed, boolean penaltyApplied) {
+                   TaskStatus status, boolean rewardClaimed, boolean penaltyApplied,
+                   LocalDateTime createdAt, LocalDateTime completedAt) {
         if (taskId == null || taskId.isBlank()) throw new IllegalArgumentException("Task ID is required.");
         Objects.requireNonNull(status);
         this.taskId = taskId;
@@ -32,6 +44,8 @@ public abstract class Task {
         this.failed = status == TaskStatus.FAILED;
         this.rewardClaimed = rewardClaimed;
         this.penaltyApplied = penaltyApplied;
+        this.createdAt = createdAt == null ? LocalDateTime.now() : createdAt;
+        this.completedAt = completedAt;
     }
 
     public String getTaskId() { return taskId; }
@@ -59,6 +73,9 @@ public abstract class Task {
 
     public String getGoalId() { return goalId; }
     public void setGoalId(String goalId) { this.goalId = goalId; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
 
     public boolean isCompleted() { return completed; }
     public boolean isFailed() { return failed; }
@@ -88,6 +105,7 @@ public abstract class Task {
             return false; // past deadline: cannot complete for reward
         }
         completed = true;
+        completedAt = now;
         return true;
     }
 
@@ -103,9 +121,16 @@ public abstract class Task {
         }
         this.failed = false;
         this.completed = false;
+        this.completedAt = null;
         if (newDeadline != null) {
             this.deadline = newDeadline;
         }
+    }
+
+    /** True when this task existed long enough before completion to earn coins. */
+    public boolean isRewardEligible() {
+        if (createdAt == null || completedAt == null) return true;
+        return !completedAt.isBefore(createdAt.plus(MIN_REWARD_AGE));
     }
 
     public boolean claimReward() {

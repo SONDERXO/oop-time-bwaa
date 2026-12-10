@@ -59,7 +59,8 @@ Window 1280x720, vertical stack:
 Two columns: left list (flex), gap 24, right form panel 380 wide.
 - Header: "TASKS" (18, Yellow, 140 wide) + tabs ACTIVE / COMPLETED / FAILED (140 each, gap 20).
 - Task row: height 72, panel style, padding 0 16, gap 16. Parts: difficulty badge 88x28 (9, centered), title (11) over a line with deadline (9; Orange if due within hours, else Mist) and optional goal chip (Purple bg, 8, padding 3x6), reward = coin + "+N" (12, 90 wide), COMPLETE button 140x40. Rows gap 12.
-- Rewards: Easy +10, Medium +25, Hard +50.
+- Rewards: Easy +10, Medium +25, Hard +50. A task must be at least 10 minutes old when completed to pay out.
+- Daily task/goal income is capped at 200 coins; the cap resets on a new calendar day.
 - Form panel: "NEW TASK" (12, Lime), fields TASK NAME, DEADLINE, DIFFICULTY (three equal buttons EASY/MEDIUM/HARD, one selected), GOAL (OPTIONAL), CREATE TASK button height 48.
 
 ### Shop
@@ -70,7 +71,7 @@ Two columns: left list (flex), gap 24, right form panel 380 wide.
 ### Goals
 - Left: "GOALS" + goal cards (height 132, gap 12): title (12) + bonus chip on the right ("BONUS +50" with coin, or lime "BONUS CLAIMED" when done), progress bar + "3/5 TASKS" (10), bonus note (9, Yellow). Completed goals have a full bar and a Lime note.
 - Right panel 380: "NEW GOAL", GOAL NAME input, "ADD TASKS" checklist (checkbox 18x18 + task title, 9), bonus note, CREATE GOAL button.
-- Goal bonus: 50 coins + 20 happiness, awarded once.
+- Goal bonus: 50 coins + 20 happiness, awarded once, and only when the goal has at least 2 tasks (all completed and reward-eligible).
 
 ### Inventory ("ITEMS")
 - Left: tabs ALL/FOOD/PROTECTION/COSMETIC, grid 3 columns gap 16, card height 220 like the shop, but with an "OWNED xN" or "EQUIPPED" line and a full-width action button: USE (food), ACTIVATE (protective), REMOVE/EQUIP (cosmetic), PLACE (furniture). Equipped card has a Lime border.
