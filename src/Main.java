@@ -62,6 +62,7 @@ public class Main {
                 final HomePanel home = new HomePanel(gm);
                 final DamageFlash damageFlash = new DamageFlash();
                 frame.setGlassPane(damageFlash);
+                home.setConsequenceDamageListener(damageFlash::trigger);
                 final Runnable save = new Runnable() {
                     private boolean backupNeeded = loaded.status() == LoadManager.Status.UNREADABLE && Files.exists(savePath);
                     private boolean errorShown;
@@ -93,9 +94,10 @@ public class Main {
                 };
 
                 home.setOnChange(onChange);
-                visuals.setConsequenceListener(home::showConsequence);
                 visuals.setRewardListener(home::showReward);
-                visuals.setDamageListener(damageFlash::trigger);
+                visuals.setDamageListener(() -> {
+                    if (!home.isShowing()) damageFlash.trigger();
+                });
                 final TasksPanel tasksPanel = new TasksPanel(gm, onChange);
                 final GoalsPanel goalsPanel = new GoalsPanel(gm, onChange);
                 final ShopPanel shopPanel = new ShopPanel(gm, shop, onChange);
@@ -119,6 +121,10 @@ public class Main {
                         topBar.refresh();
                         cards.show(content, screen);
                     }
+                });
+                visuals.setConsequenceListener((consequence, happinessLost) -> {
+                    if (!home.isShowing()) nav.setHomeConsequencePending(true);
+                    home.showConsequence(consequence, happinessLost);
                 });
 
                 frame.add(topBar, BorderLayout.NORTH);

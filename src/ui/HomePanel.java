@@ -38,8 +38,10 @@ public class HomePanel extends JPanel {
     private static final int H = 552;
     private static final int LAB_SCALE = 4;       // lab art is drawn at 4x
     private static final int HAMSTER_SCALE = 14;  // spec: hamster at 14x
+    private static final int BED_SCALE = 2 * HAMSTER_SCALE;
     private static final int ENC_X = 340;
     private static final int ENC_Y = 48;
+    private static final int DECOR_BASE_Y = ENC_Y + 396;
     private static final int HAM_X = ENC_X + 172; // 196x210 sprite, centred, feet 28px above the enclosure bottom
     private static final int HAM_Y = ENC_Y + 182;
     private static final int EFFECT_PAD = 2;      // overlays have 2px of margin around the sprite
@@ -98,6 +100,7 @@ public class HomePanel extends JPanel {
     private long nextBlinkAt = System.currentTimeMillis() + BLINK_EVERY_MS;
     private long shakeUntil;
     private Runnable onChange = new Runnable() { @Override public void run() { refresh(); } };
+    private Runnable consequenceDamageListener = () -> {};
 
     public HomePanel(GameManager gm) {
         this.gm = gm;
@@ -159,7 +162,6 @@ public class HomePanel extends JPanel {
         add(feedbackWrap);
         setFeedbackText("Click Bwaa or use PET/PLAY to cheer them up.", PixelAssets.MIST);
 
-        happinessLossLabel.setBounds(HAM_X, HAM_Y - 62, 196, 24);
         happinessLossLabel.setFont(PixelAssets.FONT_10);
         happinessLossLabel.setForeground(PixelAssets.ORANGE);
         happinessLossLabel.setBackground(PixelAssets.DEEP);
@@ -183,7 +185,6 @@ public class HomePanel extends JPanel {
             @Override public void mouseClicked(MouseEvent e) { interact(petting); }
         });
         add(hamsterLabel);
-        decorLabel.setBounds(ENC_X + 40, ENC_Y + 316, 80, 80);
         add(decorLabel);
         enclosureBackLabel.setBounds(ENC_X, ENC_Y, 540, 420);
         add(enclosureBackLabel);
@@ -223,6 +224,10 @@ public class HomePanel extends JPanel {
         if (onChange != null) this.onChange = onChange;
     }
 
+    public void setConsequenceDamageListener(Runnable listener) {
+        consequenceDamageListener = listener;
+    }
+
     public void refresh() {
         Pet pet = currentPet();
         MoodState mood = pet == null ? MoodState.HAPPY : pet.getMood();
@@ -252,7 +257,18 @@ public class HomePanel extends JPanel {
         glassesLabel.setIcon(null);
         decorLabel.setIcon(null);
         if (inv != null) {
-            setEquipmentIcon(decorLabel, inv.getEquippedDecor(), 80);
+            String decor = inv.getEquippedDecor();
+            if ("pet_bed".equals(decor)) {
+                ImageIcon bed = iconFor(PixelAssets.itemPath(Shop.findItem(decor)), BED_SCALE);
+                if (bed != null) {
+                    decorLabel.setBounds(ENC_X + 16, DECOR_BASE_Y - bed.getIconHeight(),
+                            bed.getIconWidth(), bed.getIconHeight());
+                    decorLabel.setIcon(bed);
+                }
+            } else {
+                decorLabel.setBounds(ENC_X + 40, DECOR_BASE_Y - 80, 80, 80);
+                setEquipmentIcon(decorLabel, decor, 80);
+            }
             hatShown = inv.getEquippedHat() != null;
             setEquipmentIcon(hatLabel, inv.getEquippedHat(), 80);
             glassesShown = inv.getEquippedGlasses() != null;
@@ -292,6 +308,7 @@ public class HomePanel extends JPanel {
         shakeUntil = System.currentTimeMillis() + SHAKE_MS;
         layoutPet();
         setFeedbackText(consequence.getName().toUpperCase(Locale.ROOT) + "! " + consequence.getDescription(), PixelAssets.ORANGE);
+        if (pending.happinessLost() > 0) consequenceDamageListener.run();
         effectTimer.restart();
     }
 
@@ -353,6 +370,7 @@ public class HomePanel extends JPanel {
         }
         hamsterLabel.setIcon(iconFor(path, HAMSTER_SCALE));
         hamsterLabel.setBounds(HAM_X + dx, HAM_Y + dy, spriteW, spriteH);
+        happinessLossLabel.setBounds(HAM_X + dx, HAM_Y + dy - 62, spriteW, 24);
         hatLabel.setVisible(hatShown);
         boolean bowTie = gm.getInventory() instanceof Inventory inventory && "bow-tie".equals(inventory.getEquippedHat());
         hatLabel.setBounds(HAM_X + 58 + dx, HAM_Y + (bowTie ? 142 : -8) + dy, 80, 80);

@@ -7,8 +7,8 @@ import javax.swing.Timer;
 
 /** A brief, click-through tint over the game window when the pet loses happiness. */
 public final class DamageFlash extends JComponent {
-    private static final int PEAK_ALPHA = 48;
-    private static final long DURATION_NANOS = 350_000_000L;
+    private static final int PEAK_ALPHA = 64;
+    private static final long DURATION_NANOS = 650_000_000L;
 
     private final Timer fadeTimer = new Timer(16, event -> updateFade());
     private long startedAt;

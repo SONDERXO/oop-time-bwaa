@@ -101,7 +101,7 @@ public class TasksPanel extends JPanel {
         form.add(todayBtn);
         JButton tomorrowBtn = smallBtn("TOMORROW");
         tomorrowBtn.setBounds(136, 166, 112, 28);
-        tomorrowBtn.addActionListener(e -> setDeadline(defaultDeadline()));
+        tomorrowBtn.addActionListener(e -> setDeadline(LocalDate.now().plusDays(1).atTime(18, 0)));
         form.add(tomorrowBtn);
         JButton weekBtn = smallBtn("+1 WEEK");
         weekBtn.setBounds(256, 166, 108, 28);
@@ -152,7 +152,9 @@ public class TasksPanel extends JPanel {
     }
 
     private static LocalDateTime defaultDeadline() {
-        return LocalDateTime.now().plusDays(1).withHour(18).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime evening = now.toLocalDate().atTime(18, 0);
+        return evening.isAfter(now.plusMinutes(1)) ? evening : now.plusMinutes(30).withSecond(0).withNano(0);
     }
 
     private JSpinner makeDateSpinner() {
@@ -450,8 +452,10 @@ public class TasksPanel extends JPanel {
             }
             LocalDateTime deadline;
             try {
+                dateSpinner.commitEdit();
+                timeSpinner.commitEdit();
                 deadline = readDeadline();
-            } catch (Exception ex) {
+            } catch (java.text.ParseException ex) {
                 formMsg.setForeground(PixelAssets.ORANGE);
                 formMsg.setText("Please pick a valid date and time.");
                 return;

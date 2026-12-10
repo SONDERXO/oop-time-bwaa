@@ -1,3 +1,13 @@
+import java.awt.Component;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+
 public class TaskSystemTests {
     private static int passed = 0;
     private static int failed = 0;
@@ -55,6 +65,7 @@ public class TaskSystemTests {
         eq(1, tm2.filterByStatus("active").size(), "filter active");
         eq(1, tm2.filterByStatus("completed").size(), "filter completed");
         eq(1, tm2.filterByStatus("failed").size(), "filter failed");
+        SwingUtilities.invokeAndWait(TaskSystemTests::verifyTypedDeadline);
 
         core.PlaceholderPlayer player = new core.PlaceholderPlayer();
         core.PlaceholderPet pet = new core.PlaceholderPet();
@@ -129,5 +140,33 @@ public class TaskSystemTests {
         System.out.println("Passed: " + passed);
         System.out.println("Failed: " + failed);
         if (failed > 0) System.exit(1);
+    }
+
+    private static void verifyTypedDeadline() {
+        core.GameManager game = new core.GameManager();
+        ui.TasksPanel panel = new ui.TasksPanel(game, () -> {});
+        JPanel form = Arrays.stream(panel.getComponents())
+                .filter(JPanel.class::isInstance)
+                .map(JPanel.class::cast)
+                .findFirst().orElseThrow();
+        Component[] fields = form.getComponents();
+        JTextField name = Arrays.stream(fields).filter(JTextField.class::isInstance)
+                .map(JTextField.class::cast).findFirst().orElseThrow();
+        JSpinner[] spinners = Arrays.stream(fields).filter(JSpinner.class::isInstance)
+                .map(JSpinner.class::cast).toArray(JSpinner[]::new);
+        JButton create = Arrays.stream(fields).filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(button -> "CREATE TASK".equals(button.getText())).findFirst().orElseThrow();
+
+        LocalDateTime deadline = LocalDateTime.now().plusDays(2).toLocalDate().atTime(9, 17);
+        name.setText("Typed deadline");
+        ((JSpinner.DateEditor) spinners[0].getEditor()).getTextField().setText(deadline.format(DateTimeFormatter.ofPattern("dd-MM-yyyy")));
+        ((JSpinner.DateEditor) spinners[1].getEditor()).getTextField().setText(deadline.format(DateTimeFormatter.ofPattern("hh:mm a")));
+        create.doClick(0);
+
+        tasks.Task task = game.getTaskManager().listTasks().get(0);
+        ok(deadline.equals(task.getDeadline()), "task form saves the typed date and time");
+        ok(game.processExpirations(deadline.minusSeconds(1)).isEmpty(), "task is active before the typed deadline");
+        game.processExpirations(deadline.plusSeconds(1));
+        ok(game.getTaskManager().filterByStatus("failed").contains(task), "easy task appears in Failed after the typed deadline");
     }
 }

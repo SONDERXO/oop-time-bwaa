@@ -24,10 +24,16 @@ public class NavBar extends JPanel {
     }
 
     public void setActive(String name) {
+        if ("HOME".equals(name)) setHomeConsequencePending(false);
         for (int i = 0; i < names.length; i++) {
             boolean active = names[i].equals(name);
             buttons[i].setBackground(active ? PixelAssets.LIME : PixelAssets.SLATE);
             buttons[i].setForeground(active ? PixelAssets.NAVY : PixelAssets.CLOUD);
         }
+    }
+
+    public void setHomeConsequencePending(boolean pending) {
+        buttons[0].setText(pending ? "HOME (!)" : "HOME");
+        buttons[0].setToolTipText(pending ? "See the pet's punishment" : null);
     }
 }

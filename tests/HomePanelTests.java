@@ -1,4 +1,5 @@
 import java.awt.image.BufferedImage;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
@@ -14,6 +15,8 @@ import pet.ConsequenceLevel;
 import pet.Hamster;
 import pet.MoodState;
 import ui.HomePanel;
+import ui.HomeVisuals;
+import ui.DamageFlash;
 import ui.PixelAssets;
 
 /** Run from the repository root so the relative assets/ paths resolve. Headless-safe. */
@@ -58,6 +61,7 @@ public class HomePanelTests {
         panel.setSize(1280, 552);
         panel.addNotify();
         verifyConsequenceQueue(gm, catalog);
+        verifyFailureFeedback();
         SwingUtilities.invokeAndWait(() -> {
             long initialIcons = visibleIcons(panel);
             inventory.addItem("top_hat");
@@ -152,6 +156,40 @@ public class HomePanelTests {
     private static boolean visibleLabel(HomePanel panel, String text) {
         return Arrays.stream(panel.getComponents())
                 .anyMatch(component -> component instanceof JLabel label && label.isVisible() && text.equals(label.getText()));
+    }
+
+    private static void verifyFailureFeedback() throws Exception {
+        for (ConsequenceLevel level : ConsequenceLevel.values()) {
+            HomeVisuals visuals = new HomeVisuals();
+            Hamster pet = new Hamster("Bwaa", 100);
+            GameManager game = new GameManager(new tasks.TaskManager(), new Player(), pet,
+                    new Scientist(), new Inventory(), visuals);
+            HomePanel[] panels = new HomePanel[1];
+            DamageFlash flash = new DamageFlash();
+            int loss = level.getHappinessPenalty();
+            SwingUtilities.invokeAndWait(() -> {
+                HomePanel home = new HomePanel(game);
+                panels[0] = home;
+                home.setVisible(false);
+                home.addNotify();
+                flash.addNotify();
+                home.setConsequenceDamageListener(flash::trigger);
+                visuals.setConsequenceListener(home::showConsequence);
+                LocalDateTime now = LocalDateTime.now();
+                game.getTaskManager().createTask(level.getDifficulty(), "Expired task", "", now.minusSeconds(1));
+                ok(game.processExpirations(now).size() == 1 && pet.getHappiness() == 100 - loss,
+                        level + " expiry applies its happiness penalty");
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                HomePanel home = panels[0];
+                ok(!flash.isVisible(), level + " feedback waits until Home opens");
+                home.setVisible(true);
+                ok(flash.isVisible() && visibleLabel(home, "-" + loss + " HAPPINESS"),
+                        level + " shows the red overlay with the actual happiness lost");
+                home.removeNotify();
+                flash.removeNotify();
+            });
+        }
     }
 
     private static long visibleIcons(HomePanel panel) {
