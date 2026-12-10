@@ -178,7 +178,7 @@ public class TaskManagementPanel extends JPanel {
         if (t == null) return;
         int ok = JOptionPane.showConfirmDialog(this, "Delete '" + t.getName() + "'?", "Delete task", JOptionPane.YES_NO_OPTION);
         if (ok != JOptionPane.YES_OPTION) return;
-        gm.getTaskManager().deleteTask(id);
+        gm.deleteTask(id);
         notifyChange("Deleted task: " + t.getName());
         clearForm();
         refreshList();

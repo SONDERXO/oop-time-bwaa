@@ -143,15 +143,35 @@ public class GameManager {
     }
 
     public void removeGoal(String goalId) {
-        Goal goal = goals.remove(goalId);
-        if (goal == null) return;
-        for (String taskId : goal.getTaskIds()) {
-            Task task = taskManager.getTask(taskId);
-            if (task != null && goalId.equals(task.getGoalId())) task.setGoalId(null);
+        if (goals.remove(goalId) == null) return;
+        for (Task task : taskManager.listTasks()) {
+            if (goalId.equals(task.getGoalId())) task.setGoalId(null);
         }
     }
 
     public void clearGoals() { goals.clear(); }
+
+    public boolean deleteTask(String taskId) {
+        processExpirations(taskManager.now());
+        return removeTask(taskId);
+    }
+
+    public int clearFailedTasks() {
+        processExpirations(taskManager.now());
+        List<Task> failed = taskManager.filterByStatus("failed");
+        for (Task task : failed) {
+            removeTask(task.getTaskId());
+        }
+        return failed.size();
+    }
+
+    private boolean removeTask(String taskId) {
+        if (!taskManager.deleteTask(taskId)) return false;
+        for (Goal goal : goals.values()) {
+            goal.removeTask(taskId);
+        }
+        return true;
+    }
 
     /** Marks expired tasks as failed and applies their penalties/consequences once. */
     public List<Task> processExpirations(LocalDateTime now) {
@@ -194,7 +214,7 @@ public class GameManager {
         }
 
         scientist.onTaskCompleted(task);
-        visualSystem.playRewardAnimation(task);
+        if (rewarded) visualSystem.playRewardAnimation(task);
 
         String bonusMsg = "";
         if (task.getGoalId() != null) {
@@ -218,7 +238,7 @@ public class GameManager {
 
         return new ActionResult(true, rewarded
                 ? "Task completed." + bonusMsg
-                : "Task completed. Rewards unlock 10 minutes after a task is created.", coins, happiness, false);
+                : "Completed early. No coins earned.", coins, happiness, false);
     }
 
     public ActionResult failTask(String taskId) { return failTask(taskId, LocalDateTime.now()); }

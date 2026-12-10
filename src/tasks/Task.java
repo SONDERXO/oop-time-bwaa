@@ -130,7 +130,12 @@ public abstract class Task {
     /** True when this task existed long enough before completion to earn coins. */
     public boolean isRewardEligible() {
         if (createdAt == null || completedAt == null) return true;
-        return !completedAt.isBefore(createdAt.plus(MIN_REWARD_AGE));
+        return rewardWait(completedAt).isZero();
+    }
+
+    public Duration rewardWait(LocalDateTime now) {
+        Duration remaining = Duration.between(now, createdAt.plus(MIN_REWARD_AGE));
+        return remaining.isNegative() ? Duration.ZERO : remaining;
     }
 
     public boolean claimReward() {

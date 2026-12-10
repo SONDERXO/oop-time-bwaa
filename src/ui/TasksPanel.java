@@ -2,13 +2,18 @@ package ui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import javax.swing.*;
 
 import core.ActionResult;
@@ -39,6 +44,12 @@ public class TasksPanel extends JPanel {
     private final JToggleButton hardBtn = diffBtn("HARD");
     private final JLabel formMsg = new JLabel(" ");
     private final JLabel deadlinePreview = new JLabel(" ");
+    private final JButton clearFailedButton = PixelAssets.managementButton("CLEAR FAILED", true);
+    private final JLabel completionNotice = new JLabel(" ");
+    private final Map<JLabel, Task> activeRewards = new LinkedHashMap<>();
+    private final Timer rewardTimer = new Timer(1000, e -> {
+        if (isShowing()) refreshRewardCountdowns();
+    });
 
     public TasksPanel(GameManager gm, Runnable onChange) {
         this.gm = gm; this.onChange = onChange;
@@ -56,6 +67,10 @@ public class TasksPanel extends JPanel {
         add(tab("COMPLETED", 352, false));
         add(tab("FAILED", 512, false));
         add(tab("DUE SOON", 672, false));
+        clearFailedButton.setBounds(856, 20, 152, 40);
+        clearFailedButton.setToolTipText("Remove failed tasks across all difficulties");
+        clearFailedButton.addActionListener(e -> clearFailedTasks());
+        add(clearFailedButton);
 
         listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
         listPanel.setBackground(PixelAssets.SLATE);
@@ -148,6 +163,10 @@ public class TasksPanel extends JPanel {
         create.setBounds(20, 354, 344, 48);
         create.addActionListener(e -> { AudioManager.playClick(); createTask(); });
         form.add(create);
+
+        completionNotice.setFont(PixelAssets.FONT_8);
+        completionNotice.setBounds(20, 409, 344, 16);
+        form.add(completionNotice);
 
         setDeadline(defaultDeadline());
         refreshGoalCombo();
@@ -328,6 +347,7 @@ public class TasksPanel extends JPanel {
         styleDiffs();
         refreshGoalCombo();
         if (isDisplayable() && !gm.processExpirations(LocalDateTime.now()).isEmpty() && onChange != null) onChange.run();
+        clearFailedButton.setEnabled(!gm.getTaskManager().filterByStatus("failed").isEmpty());
         if (DUE_SOON.equals(filter)) {
             shownDueSoon = gm.getTaskManager().listDueSoon(LocalDateTime.now());
             renderTasks(shownDueSoon);
@@ -352,6 +372,37 @@ public class TasksPanel extends JPanel {
         renderTasks(shownDueSoon);
     }
 
+    @Override public void addNotify() {
+        super.addNotify();
+        rewardTimer.start();
+    }
+
+    @Override public void removeNotify() {
+        rewardTimer.stop();
+        super.removeNotify();
+    }
+
+    private void refreshRewardCountdowns() {
+        LocalDateTime now = gm.getTaskManager().now();
+        activeRewards.forEach((label, task) -> updateRewardLabel(label, task, now));
+    }
+
+    private void updateRewardLabel(JLabel label, Task task, LocalDateTime now) {
+        Duration remaining = task.rewardWait(now);
+        if (remaining.isZero()) {
+            label.setText("+" + task.coinReward() + " COINS");
+            label.setForeground(PixelAssets.YELLOW);
+            label.setToolTipText("Coins earned when you complete this task, subject to the daily limit.");
+        } else {
+            long seconds = remaining.toSeconds() + (remaining.getNano() == 0 ? 0 : 1);
+            String time = String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
+            label.setText(task.coinReward() + " COINS IN " + time);
+            label.setForeground(PixelAssets.MIST);
+            label.setToolTipText(task.getDeadline() != null && task.getDeadline().isBefore(now.plus(remaining))
+                    ? "This deadline is before the coin unlock time." : "Wait for the timer before completing to earn coins.");
+        }
+    }
+
     private void selectFilter(String selected) {
         filter = selected;
         refreshTabs();
@@ -360,6 +411,7 @@ public class TasksPanel extends JPanel {
 
     private void renderTasks(List<Task> tasks) {
         listPanel.removeAll();
+        activeRewards.clear();
         if (tasks.isEmpty()) {
             JPanel emptyWrap = new JPanel(new BorderLayout());
             emptyWrap.setOpaque(false);
@@ -402,9 +454,9 @@ public class TasksPanel extends JPanel {
         JPanel row = new JPanel(null);
         row.setBackground(PixelAssets.NAVY);
         row.setBorder(BorderFactory.createLineBorder(PixelAssets.DEEP, 4));
-        row.setMaximumSize(new Dimension(764, 76));
-        row.setPreferredSize(new Dimension(764, 76));
-        row.setMinimumSize(new Dimension(600, 76));
+        row.setMaximumSize(new Dimension(764, 100));
+        row.setPreferredSize(new Dimension(764, 100));
+        row.setMinimumSize(new Dimension(600, 100));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel badge = new JLabel(t.getDifficulty().toUpperCase(), SwingConstants.CENTER);
@@ -419,6 +471,7 @@ public class TasksPanel extends JPanel {
         name.setFont(PixelAssets.FONT_11);
         name.setForeground(PixelAssets.CLOUD);
         name.setBounds(112, 14, 400, 16);
+        if (!t.getDescription().isEmpty()) name.setToolTipText(t.getDescription());
         row.add(name);
 
         String due = t.getDeadline() == null ? "No deadline" : "Due " + t.getDeadline().format(FMT);
@@ -443,29 +496,31 @@ public class TasksPanel extends JPanel {
             }
         }
 
-        if (!t.isFailed()) {
-            BufferedImage ci = PixelAssets.image("assets/items/coin.png");
-            if (ci != null) {
-                JLabel ic = new JLabel(new ImageIcon(PixelAssets.scaleNearest(ci, 20, 20)));
-                ic.setBounds(548, 26, 20, 20);
-                row.add(ic);
-            }
-            JLabel coin = new JLabel("+" + t.coinReward());
-            coin.setFont(PixelAssets.FONT_12);
-            boolean rewardLocked = t.getStatus() == TaskStatus.ACTIVE && t.getCreatedAt() != null
-                    && LocalDateTime.now().isBefore(t.getCreatedAt().plus(Task.MIN_REWARD_AGE));
-            coin.setForeground(rewardLocked ? PixelAssets.MIST : PixelAssets.YELLOW);
-            if (rewardLocked) coin.setToolTipText("Rewards unlock 10 minutes after the task is created.");
-            coin.setBounds(572, 27, 52, 18);
-            row.add(coin);
-        }
-
         if (t.getStatus() == TaskStatus.ACTIVE) {
+            JLabel reward = new JLabel();
+            reward.setFont(PixelAssets.FONT_9);
+            reward.setBounds(112, 66, 275, 20);
+            BufferedImage coin = PixelAssets.image("assets/items/coin.png");
+            if (coin != null) reward.setIcon(new ImageIcon(PixelAssets.scaleNearest(coin, 16, 16)));
+            activeRewards.put(reward, t);
+            updateRewardLabel(reward, t, gm.getTaskManager().now());
+            row.add(reward);
+
             JButton complete = PixelAssets.primaryButton("COMPLETE", 126, 40);
             complete.setBounds(624, 16, 126, 40);
+            complete.setToolTipText("Complete " + t.getName());
             complete.addActionListener(e -> {
-                ActionResult r = gm.completeTask(t.getTaskId());
+                LocalDateTime now = gm.getTaskManager().now();
+                if (!t.isFailed() && !t.isExpired(now) && !t.rewardWait(now).isZero()) {
+                    String[] options = {"Keep task open", "Finish now"};
+                    int choice = JOptionPane.showOptionDialog(this, "Coins unlock 10 minutes after a task is created. "
+                                    + "Finishing sooner earns no coins.", "Coins still locked",
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+                    if (choice != 1) return;
+                }
+                ActionResult r = gm.completeTask(t.getTaskId(), gm.getTaskManager().now());
                 if (onChange != null) onChange.run();
+                if (r.success) showCompletionNotice(t, r);
                 if (t.isFailed()) {
                     showFailed();
                 } else {
@@ -483,8 +538,112 @@ public class TasksPanel extends JPanel {
             st.setForeground(t.getStatus() == TaskStatus.COMPLETED ? PixelAssets.LIME : PixelAssets.ORANGE);
             st.setBounds(624, 22, 126, 28);
             row.add(st);
+            if (t.isCompleted() && !t.isRewardEligible()) {
+                JLabel early = new JLabel("FINISHED EARLY / NO COINS");
+                early.setFont(PixelAssets.FONT_9);
+                early.setForeground(PixelAssets.MIST);
+                early.setBounds(112, 66, 275, 20);
+                row.add(early);
+            }
         }
+
+        JButton edit = PixelAssets.managementButton("EDIT", false);
+        edit.setBounds(600, 62, 64, 28);
+        edit.setToolTipText("Edit " + t.getName());
+        edit.addActionListener(e -> editTask(t));
+        row.add(edit);
+
+        JButton delete = PixelAssets.managementButton("DELETE", true);
+        delete.setBounds(672, 62, 78, 28);
+        delete.setToolTipText("Delete " + t.getName());
+        delete.addActionListener(e -> {
+            if (JOptionPane.showConfirmDialog(this, "Delete “" + t.getName() + "”?", "Delete task",
+                    JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                gm.deleteTask(t.getTaskId());
+                refreshAfterEdit();
+            }
+        });
+        row.add(delete);
         return row;
+    }
+
+    private void showCompletionNotice(Task task, ActionResult result) {
+        completionNotice.setForeground(result.coinsDelta > 0 ? PixelAssets.LIME : PixelAssets.ORANGE);
+        if (result.coinsDelta > 0) {
+            completionNotice.setText("Task complete. +" + result.coinsDelta + " coins.");
+        } else {
+            completionNotice.setText(task.isRewardEligible() ? "Daily coin limit reached. No coins earned." : result.message);
+        }
+    }
+
+    private void editTask(Task task) {
+        JTextField name = new JTextField(task.getName(), 30);
+        JTextField description = new JTextField(task.getDescription(), 30);
+        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 4));
+        fields.add(new JLabel("Task name"));
+        fields.add(name);
+        fields.add(new JLabel("Description"));
+        fields.add(description);
+
+        LocalDateTime originalDeadline = task.getDeadline();
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDateTime initialDeadline = originalDeadline == null ? defaultDeadline() : originalDeadline;
+        JSpinner deadline = new JSpinner(new SpinnerDateModel(
+                Date.from(initialDeadline.atZone(zone).toInstant()), null, null, java.util.Calendar.MINUTE));
+        JSpinner.DateEditor deadlineEditor = new JSpinner.DateEditor(deadline, "dd-MM-yyyy hh:mm a");
+        deadlineEditor.getFormat().setLenient(false);
+        deadline.setEditor(deadlineEditor);
+        if (!task.isCompleted()) {
+            fields.add(new JLabel(task.isFailed()
+                    ? "Deadline (choose a future time to reopen)" : "Deadline (day-month-year, time)"));
+            fields.add(deadline);
+        }
+
+        while (JOptionPane.showConfirmDialog(this, fields, "Edit task",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            try {
+                if (name.getText().isBlank()) throw new IllegalArgumentException("Task name is required.");
+                boolean reschedule = false;
+                LocalDateTime newDeadline = null;
+                if (!task.isCompleted()) {
+                    deadline.commitEdit();
+                    newDeadline = ((Date) deadline.getValue()).toInstant().atZone(zone)
+                            .toLocalDateTime().truncatedTo(ChronoUnit.MINUTES);
+                    reschedule = !newDeadline.equals(initialDeadline.truncatedTo(ChronoUnit.MINUTES));
+                    if (reschedule && !newDeadline.isAfter(gm.getTaskManager().now())) {
+                        throw new IllegalArgumentException("Choose a deadline in the future.");
+                    }
+                }
+                gm.processExpirations(gm.getTaskManager().now());
+                gm.getTaskManager().editTask(task.getTaskId(), name.getText(), description.getText(), null);
+                if (reschedule) gm.getTaskManager().rescheduleTask(task.getTaskId(), newDeadline);
+                if (reschedule && "failed".equals(filter)) {
+                    filter = "active";
+                    refreshTabs();
+                }
+                refreshAfterEdit();
+                return;
+            } catch (java.text.ParseException exception) {
+                JOptionPane.showMessageDialog(this, "Enter a deadline using day-month-year and a time.",
+                        "Invalid deadline", JOptionPane.WARNING_MESSAGE);
+            } catch (IllegalArgumentException exception) {
+                JOptionPane.showMessageDialog(this, exception.getMessage(), "Cannot edit task", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }
+
+    private void clearFailedTasks() {
+        if (JOptionPane.showConfirmDialog(this, "Delete all failed tasks across all difficulties?",
+                "Clear failed tasks", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            gm.clearFailedTasks();
+            showFailed();
+            if (onChange != null) onChange.run();
+        }
+    }
+
+    private void refreshAfterEdit() {
+        refresh();
+        if (onChange != null) onChange.run();
     }
 
     private void createTask() {

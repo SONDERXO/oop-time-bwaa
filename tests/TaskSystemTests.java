@@ -73,6 +73,7 @@ public class TaskSystemTests {
         SwingUtilities.invokeAndWait(TaskSystemTests::verifyTypedDeadline);
         verifyFailedNoticeFade();
         verifyDueSoon();
+        verifyTaskRemoval();
 
         core.PlaceholderPlayer player = new core.PlaceholderPlayer();
         core.PlaceholderPet pet = new core.PlaceholderPet();
@@ -170,6 +171,7 @@ public class TaskSystemTests {
         eq(0, fastRes.coinsDelta, "instant completion awards no coins");
         eq(0, pFast.getCoins(), "instant completion leaves the player at zero coins");
         ok(fast.getStatus() == tasks.TaskStatus.COMPLETED, "instant task is completed");
+        ok(!fast.isRewardEligible() && fastRes.message.contains("No coins"), "early completion explains the missing coins");
 
         // A mature task pays exactly once.
         tasks.TaskManager tmMature = new tasks.TaskManager(() -> day);
@@ -177,7 +179,10 @@ public class TaskSystemTests {
         core.GameManager gmMature = new core.GameManager(tmMature, pMature, new core.PlaceholderPet(),
                 new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
         tasks.Task mature = tmMature.createTask("easy", "Mature", "", day.plusDays(1));
-        eq(10, gmMature.completeTask(mature.getTaskId(), matureAt).coinsDelta, "mature task pays its reward");
+        LocalDateTime unlock = day.plus(tasks.Task.MIN_REWARD_AGE);
+        ok(!mature.rewardWait(unlock.minusSeconds(1)).isZero(), "reward stays locked before ten minutes");
+        ok(mature.rewardWait(unlock).isZero(), "reward countdown reaches zero at ten minutes");
+        eq(10, gmMature.completeTask(mature.getTaskId(), unlock).coinsDelta, "task pays at the exact ten-minute mark");
         ok(!gmMature.completeTask(mature.getTaskId(), matureAt).success, "completed task cannot be farmed again");
         eq(10, pMature.getCoins(), "task reward is paid only once");
 
@@ -320,6 +325,39 @@ public class TaskSystemTests {
                     "popup counts newly failed tasks");
         });
         ok(hidden.await(7, TimeUnit.SECONDS), "failed task popup hides automatically");
+    }
+
+    private static void verifyTaskRemoval() {
+        LocalDateTime now = LocalDateTime.of(2026, 12, 10, 10, 0);
+        tasks.TaskManager manager = new tasks.TaskManager(() -> now);
+        core.PlaceholderPet pet = new core.PlaceholderPet();
+        core.GameManager game = new core.GameManager(manager, new core.PlaceholderPlayer(), pet,
+                new core.PlaceholderScientist(), new core.PlaceholderInventory(), new core.PlaceholderVisualSystem());
+        goals.Goal goal = new goals.Goal("Project", "");
+        game.addGoal(goal);
+        tasks.Task active = manager.createTask("easy", "Active", "", now.plusHours(1));
+        tasks.Task complete = manager.createTask("medium", "Complete", "", now.plusHours(1));
+        game.attachTaskToGoal(active.getTaskId(), goal.getGoalId());
+        game.attachTaskToGoal(complete.getTaskId(), goal.getGoalId());
+        complete.markCompleted(now);
+        for (String difficulty : List.of("easy", "medium", "hard")) {
+            tasks.Task expired = manager.createTask(difficulty, "Expired " + difficulty, "", now.plusHours(1));
+            game.attachTaskToGoal(expired.getTaskId(), goal.getGoalId());
+            expired.setDeadline(now.minusSeconds(1));
+        }
+
+        eq(3, game.clearFailedTasks(), "clear failed removes failed tasks in all difficulties");
+        eq(62, pet.getHappiness(), "clear failed applies any outstanding penalties first");
+        ok(manager.listTasks().equals(List.of(active, complete)), "clear failed keeps active and completed tasks");
+        ok(goal.getTaskIds().equals(List.of(active.getTaskId(), complete.getTaskId())),
+                "clear failed removes deleted tasks from their goal");
+        eq(0, game.clearFailedTasks(), "clear failed can be repeated without removing anything else");
+        eq(62, pet.getHappiness(), "clear failed does not repeat penalties");
+        ok(game.deleteTask(active.getTaskId()) && goal.getTaskIds().equals(List.of(complete.getTaskId())),
+                "deleting one task also removes its goal link");
+        game.removeGoal(goal.getGoalId());
+        ok(complete.getGoalId() == null && manager.getTask(complete.getTaskId()) == complete,
+                "deleting a goal keeps its tasks");
     }
 
     private static void verifyDueSoon() {

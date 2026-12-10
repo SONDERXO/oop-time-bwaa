@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
@@ -24,6 +25,7 @@ public class SwingPersistenceTests {
             finishCutscene("Bwaa", "Hopper");
             SwingUtilities.invokeAndWait(() -> {
                 JFrame frame = gameWindow();
+                verifyManagementButtons(frame);
                 openSettings(frame);
                 JToggleButton music = setting(frame, "MUSIC");
                 JToggleButton soundEffects = setting(frame, "SOUND EFFECTS");
@@ -99,6 +101,80 @@ public class SwingPersistenceTests {
         JButton button = find(frame, JButton.class, candidate -> "SETTINGS".equals(candidate.getText()));
         if (button == null) throw new AssertionError("Settings navigation is missing");
         button.doClick();
+    }
+
+    private static void verifyManagementButtons(JFrame frame) {
+        click(frame, "TASKS");
+        for (String task : new String[] {"Review classes and objects", "Study inheritance", "Create a practice program"}) {
+            if (find(frame, JButton.class, button -> button.isShowing() && ("Edit " + task).equals(button.getToolTipText())) == null
+                    || find(frame, JButton.class, button -> button.isShowing() && ("Delete " + task).equals(button.getToolTipText())) == null) {
+                throw new AssertionError("Missing management buttons for " + task);
+            }
+        }
+        JButton clear = find(frame, JButton.class, button -> button.isShowing() && "CLEAR FAILED".equals(button.getText()));
+        if (clear == null || clear.isEnabled()) throw new AssertionError("Clear Failed should be disabled with no failures");
+        useDialog(frame, "Edit Create a practice program", "Edit task", "OK", "Edited practice program");
+        requireLabel(frame, "Edited practice program", true);
+        useDialog(frame, "Delete Edited practice program", "Delete task", "Yes", null);
+        requireLabel(frame, "Edited practice program", false);
+
+        if (find(frame, JLabel.class, label -> label.isShowing() && label.getText().startsWith("25 COINS IN ")) == null) {
+            throw new AssertionError("New tasks should show a coin unlock countdown");
+        }
+        useDialog(frame, "Complete Study inheritance", "Coins still locked", "Keep task open", null);
+        requireLabel(frame, "Study inheritance", true);
+        useDialog(frame, "Complete Study inheritance", "Coins still locked", "Finish now", null);
+        requireLabel(frame, "Completed early. No coins earned.", true);
+        click(frame, "COMPLETED");
+        requireLabel(frame, "FINISHED EARLY / NO COINS", true);
+        click(frame, "ACTIVE");
+
+        click(frame, "GOALS");
+        useDialog(frame, "Edit Prepare for OOP Final Exam", "Edit goal", "OK", "Edited exam goal");
+        requireLabel(frame, "Edited exam goal", true);
+        useDialog(frame, "Delete Edited exam goal", "Delete goal", "Yes", null);
+        requireLabel(frame, "Edited exam goal", false);
+        click(frame, "TASKS");
+        requireLabel(frame, "Review classes and objects", true);
+    }
+
+    private static void click(JFrame frame, String text) {
+        JButton button = find(frame, JButton.class, candidate -> candidate.isShowing() && text.equals(candidate.getText()));
+        if (button == null) throw new AssertionError("Missing button " + text);
+        button.doClick(0);
+    }
+
+    private static void requireLabel(JFrame frame, String text, boolean expected) {
+        boolean visible = find(frame, JLabel.class, label -> label.isShowing() && text.equals(label.getText())) != null;
+        if (visible != expected) throw new AssertionError("Unexpected visibility for " + text);
+    }
+
+    private static void useDialog(JFrame frame, String tooltip, String title, String confirm, String newName) {
+        JButton action = find(frame, JButton.class, button -> button.isShowing() && tooltip.equals(button.getToolTipText()));
+        if (action == null) throw new AssertionError("Missing action " + tooltip);
+        AssertionError[] error = new AssertionError[1];
+        SwingUtilities.invokeLater(() -> {
+            for (Window window : Window.getWindows()) {
+                if (!(window instanceof JDialog dialog) || !dialog.isShowing() || !title.equals(dialog.getTitle())) continue;
+                try {
+                    if (newName != null) {
+                        JTextField name = find(dialog, JTextField.class, Component::isShowing);
+                        if (name == null) throw new AssertionError("Missing name field in " + title);
+                        name.setText(newName);
+                    }
+                    JButton submit = find(dialog, JButton.class, button -> confirm.equals(button.getText()));
+                    if (submit == null) throw new AssertionError("Missing confirmation in " + title);
+                    submit.doClick(0);
+                } catch (AssertionError exception) {
+                    error[0] = exception;
+                    dialog.dispose();
+                }
+                return;
+            }
+            error[0] = new AssertionError("Missing dialog " + title);
+        });
+        action.doClick(0);
+        if (error[0] != null) throw error[0];
     }
 
     private static JToggleButton setting(JFrame frame, String name) {

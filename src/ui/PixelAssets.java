@@ -127,6 +127,18 @@ public final class PixelAssets {
         return b;
     }
 
+    static JButton managementButton(String text, boolean destructive) {
+        JButton button = new JButton(text);
+        button.setFont(FONT_9);
+        button.setFocusPainted(false);
+        button.setBackground(SLATE);
+        button.setForeground(destructive ? ORANGE : CLOUD);
+        button.setBorder(BorderFactory.createLineBorder(OUTLINE, 2));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setOpaque(true);
+        return button;
+    }
+
     public static JPanel panel(Color bg, int border, int pad) {
         JPanel p = new JPanel();
         p.setBackground(bg);

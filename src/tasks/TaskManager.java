@@ -99,7 +99,7 @@ public class TaskManager {
         if (task == null) throw new IllegalArgumentException("Task not found: " + taskId);
         if (task.isCompleted()) throw new IllegalStateException("Completed tasks cannot be rescheduled.");
         if (newDeadline == null) throw new IllegalArgumentException("Deadline must be provided.");
-        if (task.isFailed() || task.isExpired(LocalDateTime.now())) {
+        if (task.isFailed() || task.isExpired(now())) {
             task.reopen(newDeadline);
         } else {
             task.setDeadline(newDeadline);
